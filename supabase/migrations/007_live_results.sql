@@ -90,7 +90,7 @@ begin
              'boards', (p ->> 'boards')::int,
              'names', coalesce((select jsonb_agg(live_player_name(n)) from jsonb_array_elements_text(p -> 'numbers') n
                                  where n ~ '^[0-9]{1,16}$'), '[]'::jsonb))
-           ) order by (p ->> 'id')::int), '[]'::jsonb)
+           order by (p ->> 'id')::int), '[]'::jsonb)
     into v_pairs
     from jsonb_array_elements(p_data -> 'pairs') p;
 

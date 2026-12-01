@@ -168,14 +168,26 @@ export function formatDate(iso: string): string {
 
 // ---- Turnuva sonuç sayfaları (/sonuclar) ----
 
-export type TournamentListItem = { id: string; title: string; played_on: string };
+export type TournamentListItem = {
+  id: string;
+  title: string;
+  played_on: string;
+  live?: boolean; // kulüpteki sunucunun yazdığı geçici sonuç (resmî sonuç yüklenince false)
+  live_updated_at?: string | null;
+};
+
+/** Canlı kayıt son 15 dakikada güncellendiyse oyun sürüyor sayılır. */
+export function isLiveNow(t: Pick<TournamentListItem, "live" | "live_updated_at">): boolean {
+  if (!t.live || !t.live_updated_at) return false;
+  return Date.now() - new Date(t.live_updated_at).getTime() < 15 * 60 * 1000;
+}
 
 export async function getTournamentsBetween(from: string, to: string): Promise<TournamentListItem[]> {
   const sb = getSupabase();
   if (!sb) return [];
   const { data } = await sb
     .from("tournaments")
-    .select("id,title,played_on")
+    .select("id,title,played_on,live,live_updated_at")
     .not("data", "is", null)
     .gte("played_on", from)
     .lte("played_on", to)
@@ -204,7 +216,7 @@ export async function getTournamentDetail(
   if (!sb) return null;
   const { data } = await sb
     .from("tournaments")
-    .select("id,title,played_on,data")
+    .select("id,title,played_on,live,live_updated_at,data")
     .eq("id", id)
     .not("data", "is", null)
     .maybeSingle();

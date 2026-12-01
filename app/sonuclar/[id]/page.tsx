@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formatDate, getTournamentDetail } from "@/lib/data";
+import { formatDate, getTournamentDetail, isLiveNow } from "@/lib/data";
 import SolverFrame from "./SolverFrame";
 import BoardSelect from "./BoardSelect";
+import LiveRefresh from "./LiveRefresh";
 import {
   bridgeSolverUrl,
   fmtNum,
@@ -117,6 +118,13 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
   const { pairs, boards } = t.data;
   const lehman = t.data.kind === "lehman";
+  // Canlı (geçici) sonuçta yalnızca sıralama var: board ve çift ayrıntısı oyun bitene kadar gösterilmez.
+  const live = t.live === true;
+  const liveNow = live && isLiveNow(t);
+  const namesOf = (p: Pair) => (p.names.length ? p.names : [`Çift ${p.id}`]);
+  const liveTime = t.data.live?.updatedAt
+    ? new Date(t.data.live.updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" })
+    : "";
   const unit = lehman ? "IMP" : "%";
   // Board satırında taraf puanı: Lehman'da IMP, eşlide yüzde
   const sideScore = (r: BoardResult, side: "NS" | "EW") =>
@@ -126,12 +134,13 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const base = `/sonuclar/${t.id}`;
 
   const boardNo = Number(sp.board);
-  const board = boards.find((b) => b.no === boardNo);
+  const board = live ? undefined : boards.find((b) => b.no === boardNo);
   // Lehman'da "?masa=N" o masanın maçını açar; maç K-G çiftinin gözünden gösterilir.
   const masaNo = Number(sp.masa);
-  const pair =
-    pairById.get(Number(sp.cift)) ??
-    (lehman && masaNo ? pairs.find((p) => p.table === masaNo && p.dir === "NS") : undefined);
+  const pair = live
+    ? undefined
+    : pairById.get(Number(sp.cift)) ??
+      (lehman && masaNo ? pairs.find((p) => p.table === masaNo && p.dir === "NS") : undefined);
   const withPair = (no: number) => `${base}?board=${no}${pair ? `&cift=${pair.id}` : ""}`;
   const matchHref = (table: number | null) => `${base}?masa=${table}`;
   const lehmanMonth = `/sonuclar/lehman?y=${t.played_on.slice(0, 4)}&m=${Number(t.played_on.slice(5, 7))}`;
@@ -143,15 +152,30 @@ export default async function TournamentPage({ params, searchParams }: Props) {
       </p>
       <h1>{t.title}</h1>
       <p className="muted">
-        {lehman
-          ? `Lehman · ${t.data.players?.length ?? pairs.length * 2} oyuncu · ${pairs.length / 2} masa · ${boards.length} board`
-          : `${pairs.length} çift · ${boards.length} board`}
+        {live
+          ? `${pairs.length} çift · ${t.data.live?.results ?? 0} sonuç girildi`
+          : lehman
+            ? `Lehman · ${t.data.players?.length ?? pairs.length * 2} oyuncu · ${pairs.length / 2} masa · ${boards.length} board`
+            : `${pairs.length} çift · ${boards.length} board`}
       </p>
+      {live && (
+        <p className={`live-note${liveNow ? "" : " stale"}`}>
+          {liveNow ? <span className="live-badge">Canlı</span> : <span className="live-badge stale">Geçici</span>}
+          <span>
+            {liveNow
+              ? `Oyun sürüyor. Geçici sıralama, son güncelleme ${liveTime}. Board sonuçları oyun bitince yayınlanır.`
+              : `Geçici sıralama (son güncelleme ${liveTime}). Resmî sonuç yüklenince bu sayfa güncellenir.`}
+          </span>
+        </p>
+      )}
+      {liveNow && <LiveRefresh />}
       <div className="view-tabs">
         <a href={base} className={!board && !pair ? "on" : undefined}>{lehman ? "Masalar" : "Sıralama"}</a>
-        <a href={withPair(board?.no ?? boards[0]?.no ?? 1)} className={board ? "on" : undefined}>
-          Boardlar
-        </a>
+        {!live && boards.length > 0 && (
+          <a href={withPair(board?.no ?? boards[0]?.no ?? 1)} className={board ? "on" : undefined}>
+            Boardlar
+          </a>
+        )}
         {pair && lehman && (
           <a href={`${base}?cift=${pair.id}`} className={`pair-tab${!board ? " on" : ""}`}>
             {board ? "‹ Maça dön: " : ""}Masa {pair.table}
@@ -446,6 +470,11 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
   // ---- Sıralama görünümü ----
   const group = (dir: Pair["dir"]) => pairs.filter((p) => p.dir === dir).sort((a, b) => a.rank - b.rank);
+  // Sıralamadaki isimler: canlıyken bağlantısız (çift ayrıntısı yok), ismi bilinmeyen çift "Çift N"
+  const rankNames = (p: Pair) => {
+    const spans = namesOf(p).map((n, k) => <span key={k}>{n}</span>);
+    return live ? <span className="live-names">{spans}</span> : <a href={`${base}?cift=${p.id}`}>{spans}</a>;
+  };
   return (
     <>
       {head}
@@ -534,13 +563,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 {[...pairs].sort((a, b) => a.rank - b.rank).map((p) => (
                   <tr key={p.id} className={p.rank <= 3 ? `podium p${p.rank}` : undefined}>
                     <td className="rank">{p.rank}</td>
-                    <td className="names">
-                      <a href={`${base}?cift=${p.id}`}>
-                        {p.names.map((n, k) => (
-                          <span key={k}>{n}</span>
-                        ))}
-                      </a>
-                    </td>
+                    <td className="names">{rankNames(p)}</td>
                     <td className="dir-cell">{p.dir === "NS" ? "K-G" : "D-B"}</td>
                     <td className="num"><Pct v={p.pct} total /></td>
                   </tr>
@@ -566,13 +589,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 {group(dir).map((p) => (
                   <tr key={p.id} className={p.rank <= 3 ? `podium p${p.rank}` : undefined}>
                     <td className="rank">{p.rank}</td>
-                    <td className="names">
-                      <a href={`${base}?cift=${p.id}`}>
-                        {p.names.map((n, k) => (
-                          <span key={k}>{n}</span>
-                        ))}
-                      </a>
-                    </td>
+                    <td className="names">{rankNames(p)}</td>
                     <td className="num">{lehman ? <Imp v={p.imp} /> : <Pct v={p.pct} total />}</td>
                   </tr>
                 ))}

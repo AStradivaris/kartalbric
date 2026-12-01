@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { resolveAdminLogin } from "@/lib/admin-users";
 import { formatDate, type Announcement, type Photo } from "@/lib/data";
-import { buildTournament, type TournamentData } from "@/lib/bridge-results";
+import { buildTournament, formatName, type TournamentData } from "@/lib/bridge-results";
 import {
   DEFAULT_RANKING_CURRENT_URL,
   DEFAULT_RANKING_SEASON_URL,
@@ -652,6 +652,8 @@ function ResultsAndRankings() {
   return (
     <>
       <TournamentUpload />
+      <LiveSetup />
+      <PlayerList />
       <LinkSetting
         settingKey="results_url"
         title="Dış sonuç sayfası (isteğe bağlı)"
@@ -791,9 +793,28 @@ function TournamentUpload() {
     e.preventDefault();
     if (!data || !date || !title.trim()) return;
     setBusy(true);
-    const { error } = await getBrowserSupabase()
+    const sb = getBrowserSupabase();
+    // Aynı gün kulüpteki sunucunun yayınladığı canlı (geçici) sonuç varsa resmî sonuç onun yerine geçer;
+    // böylece sonuç sayfasının adresi değişmez ve "Canlı" işareti kalkar.
+    const { data: liveRows } = await sb
       .from("tournaments")
-      .insert({ title: title.trim(), played_on: date, data });
+      .select("id,title")
+      .eq("played_on", date)
+      .eq("live", true);
+    const lives = (liveRows as { id: string; title: string }[] | null) ?? [];
+    const target =
+      lives.length === 1
+        ? lives[0]
+        : lives.find((l) => l.title.trim().toLocaleLowerCase("tr-TR") === title.trim().toLocaleLowerCase("tr-TR"));
+    let error: { message: string } | null;
+    if (target && confirm(`Bu tarihte "${target.title}" için canlı (geçici) sonuç var. Resmî sonuç onun yerine geçsin mi?\n\n"İptal" derseniz ayrı bir sonuç olarak eklenir.`)) {
+      ({ error } = await sb
+        .from("tournaments")
+        .update({ title: title.trim(), played_on: date, data, live: false })
+        .eq("id", target.id));
+    } else {
+      ({ error } = await sb.from("tournaments").insert({ title: title.trim(), played_on: date, data }));
+    }
     setBusy(false);
     if (error) {
       setErr(true);
@@ -944,6 +965,292 @@ function TournamentUpload() {
         </div>
       )}
     </>
+  );
+}
+
+// ---- Canlı sonuç ----
+
+// Kulüpteki sunucunun (TD ekranı) siteye canlı sıralama yazabilmesi için kod üretir.
+// Kod = site adresi + herkese açık anahtar + canlı yayın anahtarı. Canlı yayın anahtarı veritabanında
+// yalnızca özeti (hash) olarak saklanır; bu yüzden kod sadece üretildiği anda gösterilir.
+function LiveSetup() {
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function create() {
+    if (!confirm("Yeni canlı yayın kodu üretilsin mi? Kulüpteki bilgisayarda kayıtlı eski kod çalışmaz hâle gelir.")) return;
+    setBusy(true);
+    const { data, error } = await getBrowserSupabase().rpc("create_live_key");
+    setBusy(false);
+    if (error || typeof data !== "string") {
+      setErr(true);
+      setMsg(error?.message ?? "Kod üretilemedi.");
+      return;
+    }
+    const payload = {
+      u: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      a: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      k: data,
+    };
+    setCode("TBM1." + btoa(JSON.stringify(payload)));
+    setErr(false);
+    setMsg("Kod üretildi. Kopyalayıp kulüpteki bilgisayarda TD ekranının \"Canlı yayın\" bölümüne yapıştırın.");
+  }
+
+  async function copy() {
+    await navigator.clipboard.writeText(code);
+    setMsg("Kod panoya kopyalandı.");
+  }
+
+  return (
+    <div className="panel">
+      <h2>Canlı sonuç</h2>
+      <p className="hint" style={{ margin: "0 0 16px" }}>
+        Kulüpteki bilgisayar oyun sırasında geçici sıralamayı siteye gönderir; takvimde turnuvanın yanında
+        &quot;Canlı&quot; yazar. Board sonuçları oyun bitene kadar yayınlanmaz. Oyun bitince her zamanki gibi skor
+        programının dosyasını yükleyin: resmî sonuç canlı sonucun yerine geçer.
+        <br />
+        Kulüpteki bilgisayarı ilk kez bağlarken (ya da kod kaybolursa) yeni kod üretin.
+      </p>
+      <button className="btn-admin" onClick={create} disabled={busy}>
+        {busy ? "Üretiliyor..." : "Yeni canlı yayın kodu üret"}
+      </button>
+      {code && (
+        <div className="field" style={{ marginTop: 16 }}>
+          <label htmlFor="live-code">Canlı yayın kodu (yalnızca şimdi gösterilir)</label>
+          <textarea id="live-code" readOnly value={code} style={{ minHeight: 90, fontFamily: "monospace", fontSize: 12 }} />
+          <button type="button" className="btn-edit" onClick={copy} style={{ alignSelf: "flex-start" }}>
+            Kopyala
+          </button>
+        </div>
+      )}
+      {msg && <p className={`msg${err ? " err" : ""}`}>{msg}</p>}
+    </div>
+  );
+}
+
+type PlayerRow = { number: string; name: string; source: string };
+
+// Numara: yalnızca rakam. 5 haneliyse plaka kodunun baştaki sıfırı eklenir (federasyon 063085'i 63085 gösterir).
+function normalizeNumber(raw: string): string {
+  const n = raw.replace(/\D/g, "");
+  return n.length === 5 ? n.padStart(6, "0") : n;
+}
+
+// Basit CSV okuyucu: virgül ya da noktalı virgül, tırnaklı alanlar. İlk satır başlık.
+function parseCsv(text: string): string[][] {
+  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const sep = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
+  return lines.map((line) => {
+    const out: string[] = [];
+    let cur = "";
+    let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') q = false;
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === sep) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  });
+}
+
+// CSV satırlarını oyuncuya çevirir. Başlıkta "numara" ve ("ad" + "soyad") ya da "isim"/"ad soyad" olmalı.
+function playersFromCsv(text: string): PlayerRow[] {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error("Dosyada oyuncu bulunamadı.");
+  const head = rows[0].map((h) => h.toLocaleLowerCase("tr-TR").trim());
+  const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
+  const iNo = col("numara", "no", "federasyon no", "id");
+  const iAd = col("ad", "adı");
+  const iSoyad = col("soyad", "soyadı");
+  const iIsim = col("isim", "ad soyad", "adı soyadı", "name");
+  if (iNo < 0 || (iIsim < 0 && (iAd < 0 || iSoyad < 0))) {
+    throw new Error('Başlık satırında "numara" ile "ad" ve "soyad" (ya da "isim") sütunları olmalı.');
+  }
+  const out = new Map<string, PlayerRow>();
+  for (const r of rows.slice(1)) {
+    const number = normalizeNumber(r[iNo] ?? "");
+    const raw = iIsim >= 0 ? r[iIsim] ?? "" : `${r[iAd] ?? ""} ${r[iSoyad] ?? ""}`;
+    const name = formatName(raw);
+    if (number && name) out.set(number, { number, name, source: "federasyon" });
+  }
+  return [...out.values()];
+}
+
+// Canlı sıralamada isimler için oyuncu listesi (federasyon numarası -> ad soyad). Yalnızca yöneticiler görür.
+function PlayerList() {
+  const [count, setCount] = useState<number | null>(null);
+  const [pending, setPending] = useState<PlayerRow[] | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [inputKey, setInputKey] = useState(0);
+  const [no, setNo] = useState("");
+  const [name, setName] = useState("");
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<PlayerRow[]>([]);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const loadCount = useCallback(async () => {
+    const { count } = await getBrowserSupabase().from("players").select("number", { count: "exact", head: true });
+    setCount(count ?? 0);
+  }, []);
+  useEffect(() => {
+    loadCount();
+  }, [loadCount]);
+
+  const report = (text: string, isErr = false) => {
+    setMsg(text);
+    setErr(isErr);
+  };
+
+  async function pickCsv(f: File | undefined) {
+    if (!f) return;
+    setFileName(f.name);
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let text: string;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch {
+      text = new TextDecoder("windows-1254").decode(buf);
+    }
+    try {
+      const list = playersFromCsv(text);
+      setPending(list);
+      report(`${list.length} oyuncu okundu. Yüklemek için "Listeyi yükle"ye basın.`);
+    } catch (e) {
+      setPending(null);
+      report(e instanceof Error ? e.message : String(e), true);
+    }
+  }
+
+  async function uploadCsv() {
+    if (!pending?.length) return;
+    setBusy(true);
+    const sb = getBrowserSupabase();
+    const now = new Date().toISOString();
+    for (let i = 0; i < pending.length; i += 500) {
+      const chunk = pending.slice(i, i + 500).map((p) => ({ ...p, updated_at: now }));
+      const { error } = await sb.from("players").upsert(chunk, { onConflict: "number" });
+      if (error) {
+        setBusy(false);
+        report(error.message, true);
+        return;
+      }
+    }
+    setBusy(false);
+    report(`${pending.length} oyuncu yüklendi (var olanlar güncellendi).`);
+    setPending(null);
+    setFileName("");
+    setInputKey((k) => k + 1);
+    loadCount();
+  }
+
+  async function addOne(e: React.FormEvent) {
+    e.preventDefault();
+    const number = normalizeNumber(no);
+    const full = formatName(name);
+    if (!number || !full) return;
+    setBusy(true);
+    const { error } = await getBrowserSupabase()
+      .from("players")
+      .upsert({ number, name: full, source: "manuel", updated_at: new Date().toISOString() }, { onConflict: "number" });
+    setBusy(false);
+    if (error) return report(error.message, true);
+    report(`${number} - ${full} kaydedildi. Canlı sıralamada birkaç dakika içinde görünür.`);
+    setNo("");
+    setName("");
+    loadCount();
+  }
+
+  async function search(e?: React.FormEvent) {
+    e?.preventDefault();
+    const t = q.trim();
+    if (!t) return setFound([]);
+    const sb = getBrowserSupabase().from("players").select("number,name,source").limit(20);
+    const { data } = /^\d+$/.test(t)
+      ? await sb.like("number", `${t}%`).order("number")
+      : await sb.ilike("name", `%${t.replace(/[%_]/g, "")}%`).order("name");
+    setFound((data as PlayerRow[]) ?? []);
+  }
+
+  async function remove(p: PlayerRow) {
+    if (!confirm(`${p.number} - ${p.name} listeden silinsin mi?`)) return;
+    await getBrowserSupabase().from("players").delete().eq("number", p.number);
+    setFound((f) => f.filter((x) => x.number !== p.number));
+    loadCount();
+  }
+
+  return (
+    <div className="panel">
+      <h2>
+        Oyuncu listesi{" "}
+        {count !== null && <span className="hint" style={{ fontWeight: 400 }}>({count})</span>}
+      </h2>
+      <p className="hint" style={{ margin: "0 0 16px" }}>
+        Canlı sıralamada oyuncuların adı bu listeden gelir (oyuncular Bridgemate&apos;e ya da telefona federasyon
+        numarasını girer). Listede olmayan numara sıralamada &quot;Oyuncu 123456&quot; olarak görünür. Liste sitede
+        herkese açık değildir.
+      </p>
+
+      <div className="field">
+        <label htmlFor="pl-csv">Liste dosyası (.csv: numara, ad, soyad)</label>
+        <input key={`csv-${inputKey}`} id="pl-csv" type="file" accept=".csv,text/csv" onChange={(e) => pickCsv(e.target.files?.[0])} />
+        {fileName && <span className="hint" style={{ margin: 0 }}>{fileName}</span>}
+      </div>
+      <button className="btn-admin" onClick={uploadCsv} disabled={busy || !pending?.length}>
+        {busy && pending ? "Yükleniyor..." : "Listeyi yükle"}
+      </button>
+
+      <form onSubmit={addOne} style={{ marginTop: 24 }}>
+        <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Oyuncu ekle / düzelt</h3>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <div className="field" style={{ flex: "0 1 160px" }}>
+            <label htmlFor="pl-no">Federasyon numarası</label>
+            <input id="pl-no" inputMode="numeric" placeholder="063085" value={no} onChange={(e) => setNo(e.target.value)} required />
+          </div>
+          <div className="field" style={{ flex: "1 1 220px" }}>
+            <label htmlFor="pl-name">Ad soyad</label>
+            <input id="pl-name" placeholder="Murat Güngör" value={name} onChange={(e) => setName(e.target.value)} required />
+          </div>
+        </div>
+        <button className="btn-admin" disabled={busy || !no.trim() || !name.trim()}>Kaydet</button>
+      </form>
+
+      <form onSubmit={search} style={{ marginTop: 24 }}>
+        <div className="field">
+          <label htmlFor="pl-q">Listede ara (numara ya da isim)</label>
+          <input id="pl-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ör. 411219 ya da Güngör" />
+        </div>
+        <button className="btn-edit">Ara</button>
+      </form>
+      {found.length > 0 && (
+        <ul className="list" style={{ marginTop: 16 }}>
+          {found.map((p) => (
+            <li key={p.number}>
+              <div className="meta" style={{ flex: 1 }}>
+                <strong>{p.name}</strong>
+                <span>
+                  {p.number} · {p.source === "manuel" ? "elle eklendi" : "federasyon listesi"}
+                </span>
+              </div>
+              <button className="btn-edit" onClick={() => { setNo(p.number); setName(p.name); }}>Düzelt</button>
+              <button className="btn-del" onClick={() => remove(p)}>Sil</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {msg && <p className={`msg${err ? " err" : ""}`}>{msg}</p>}
+    </div>
   );
 }
 

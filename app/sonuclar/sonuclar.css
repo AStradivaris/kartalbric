@@ -41,6 +41,23 @@
 }
 .cal-event:hover { color: #fff; opacity: 0.9; }
 
+/* Canlı (geçici) sonuç */
+.live-badge {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #d92d20; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; vertical-align: 1px;
+}
+.live-badge::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: #fff; animation: live-pulse 1.4s ease-in-out infinite; }
+.live-badge.stale { background: #8a8494; }
+.live-badge.stale::before { animation: none; opacity: 0.7; }
+@keyframes live-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .live-badge::before { animation: none; } }
+.live-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px;
+  background: #fff4f2; border: 1px solid #f6c9c3; color: #7a271a; font-size: 14px; margin-top: 4px;
+}
+.live-note.stale { background: var(--tint); border-color: var(--line); color: var(--muted); }
+.live-note .live-badge { margin-left: 0; }
+
 .res-month-list { margin-top: 32px; }
 .res-month-list h3 { margin: 0 0 12px; font-size: 18px; font-weight: 800; }
 .res-month-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -106,6 +123,8 @@
 .ranking .names a { color: var(--ink); display: flex; flex-wrap: wrap; column-gap: 6px; }
 .ranking .names a span:not(:last-child)::after { content: " -"; }
 .ranking .names a:hover { color: var(--purple); }
+.ranking .names .live-names { color: var(--ink); display: flex; flex-wrap: wrap; column-gap: 6px; }
+.ranking .names .live-names span:not(:last-child)::after { content: " -"; }
 .podium.p1 .rank { color: #b8860b; }
 .podium.p2 .rank { color: #7d7d8a; }
 .podium.p3 .rank { color: #a0522d; }
@@ -178,8 +197,8 @@
   .res-month-list strong { flex-basis: 100%; order: 3; }
   .res-month-list .arrow { display: none; }
   .res-table { font-size: 13.5px; }
-  .ranking .names a { flex-direction: column; }
-  .ranking .names a span:not(:last-child)::after { content: ""; }
+  .ranking .names a, .ranking .names .live-names { flex-direction: column; }
+  .ranking .names a span:not(:last-child)::after, .ranking .names .live-names span:not(:last-child)::after { content: ""; }
   .ranking { table-layout: fixed; }
   .ranking th:nth-child(1) { width: 44px; }
   .ranking th:nth-child(3) { width: 76px; }

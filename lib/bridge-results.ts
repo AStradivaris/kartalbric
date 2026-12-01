@@ -69,6 +69,8 @@ export type TournamentData = {
   boards: Board[];
   players?: LehmanPlayer[];
   singleWinner?: boolean; // tek kazananlı turnuva: K-G ve D-B için ortak sıralama
+  // Canlı (geçici) sonuç: kulüpteki sunucu oyun sırasında yazar; board'lar boş gelir.
+  live?: { updatedAt: string; finished: boolean; results: number };
 };
 
 const VUL: Board["vul"][] = ["-", "NS", "EW", "Hep", "NS", "EW", "Hep", "-", "EW", "Hep", "-", "NS", "Hep", "-", "NS", "EW"];

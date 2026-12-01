@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLatestTournamentDate, getSettings, getTournamentsBetween, type TournamentListItem } from "@/lib/data";
+import { getLatestTournamentDate, getSettings, getTournamentsBetween, isLiveNow, type TournamentListItem } from "@/lib/data";
 
 export const revalidate = 60;
 
@@ -106,6 +106,7 @@ export default async function SonuclarPage({ searchParams }: Props) {
               {list.map((t) => (
                 <a key={t.id} href={`/sonuclar/${t.id}`} className="cal-event" title={t.title}>
                   {t.title}
+                  {t.live && (isLiveNow(t) ? <span className="live-badge">Canlı</span> : <span className="live-badge stale">Geçici</span>)}
                 </a>
               ))}
             </div>

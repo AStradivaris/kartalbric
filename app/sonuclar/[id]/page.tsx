@@ -15,7 +15,8 @@ import {
   type Seat,
 } from "@/lib/bridge-results";
 
-export const revalidate = 60;
+// Canlı sonuçta sıralama birkaç saniyede bir değişebilir; veri en fazla 15 saniye önbellekte kalır.
+export const revalidate = 15;
 
 type Props = {
   params: Promise<{ id: string }>;

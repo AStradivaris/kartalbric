@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-// Canlı sonuç sayfası: sıralamayı dakikada bir yeniler (sayfa yeniden yüklenmeden).
-export default function LiveRefresh({ seconds = 60 }: { seconds?: number }) {
+// Canlı sonuç sayfası: sıralamayı 20 saniyede bir yeniler (sayfa yeniden yüklenmeden).
+export default function LiveRefresh({ seconds = 20 }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => {
     const h = setInterval(() => {

@@ -981,7 +981,10 @@ type LiveStatus = {
   fileTime?: Date;
 };
 
-const LIVE_INTERVAL_MS = 2 * 60 * 1000;
+// Dosya 10 saniyede bir kontrol edilir; yalnızca değiştiyse (yeni skor) sıralama yeniden gönderilir.
+// Yeni skor gelmese de 5 dakikada bir gönderilir, yoksa sitede "Canlı" rozeti 15 dakika sonra "Geçici"ye döner.
+const LIVE_CHECK_MS = 10 * 1000;
+const LIVE_HEARTBEAT_MS = 5 * 60 * 1000;
 
 function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -1005,7 +1008,7 @@ function istanbulDate(): string {
 }
 
 // Oyun sırasında geçici sıralamayı yayınlar. Bu sayfa kulüpteki bilgisayarda (Chrome/Edge) açık kalmalı:
-// tarayıcı, skor programının .bws dosyasını iki dakikada bir yeniden okur, sıralamayı hesaplar ve siteye yazar.
+// tarayıcı, skor programının .bws dosyası her değiştiğinde (yeni skor) yeniden okur, sıralamayı hesaplar ve siteye yazar.
 // Board sonuçları gönderilmez. Oyun bitince her zamanki gibi skor programının sonucu yüklenir; o, canlı kaydın yerine geçer.
 function LivePanel() {
   const supported = typeof window !== "undefined" && "showOpenFilePicker" in window;
@@ -1020,6 +1023,8 @@ function LivePanel() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
   const busyRef = useRef(false);
+  // Son başarılı gönderimde dosyanın değişme zamanı/boyutu: dosya aynıysa yeniden göndermeye gerek yok.
+  const sentRef = useRef<{ modified: number; size: number; at: number } | null>(null);
 
   useEffect(() => {
     loadJob().then((j) => j && setPaused(j));
@@ -1046,13 +1051,19 @@ function LivePanel() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [keepAwake]);
 
-  // Dosyayı okuyup her bölüm için sıralamayı yazar.
-  const publish = useCallback(async (finished: boolean) => {
+  // Dosyayı okuyup her bölüm için sıralamayı yazar. force=false iken dosya son gönderimden beri
+  // değişmediyse (ve 5 dakika dolmadıysa) hiçbir şey yapmaz.
+  const publish = useCallback(async (finished: boolean, force = true) => {
     const job = jobRef.current;
     if (!job || busyRef.current) return;
     busyRef.current = true;
     try {
       const file = await job.handle.getFile();
+      const sent = sentRef.current;
+      if (!force && !finished && sent && sent.modified === file.lastModified && sent.size === file.size
+          && Date.now() - sent.at < LIVE_HEARTBEAT_MS) {
+        return;
+      }
       const bytes = new Uint8Array(await file.arrayBuffer());
       const [{ readBws }, { computeLiveRanking }] = await Promise.all([import("@/lib/bws-file"), import("@/lib/live-ranking")]);
       const bws = readBws(bytes);
@@ -1072,6 +1083,7 @@ function LivePanel() {
         });
         if (error) throw new Error(error.message);
       }
+      sentRef.current = { modified: file.lastModified, size: file.size, at: Date.now() };
       setStatus({ lastSuccess: new Date(), results, pairs, warnings, fileTime: new Date(file.lastModified) });
     } catch (e) {
       // Skor programı tam o anda dosyaya yazıyorsa okuma başarısız olabilir; bir sonraki turda tekrar denenir.
@@ -1088,10 +1100,11 @@ function LivePanel() {
     setRunning(true);
     setPaused(null);
     setStatus({});
+    sentRef.current = null;
     await keepAwake();
     await publish(false);
     if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => publish(false), LIVE_INTERVAL_MS);
+    timerRef.current = setInterval(() => publish(false, false), LIVE_CHECK_MS);
   }, [keepAwake, publish]);
 
   async function pickFile() {
@@ -1153,7 +1166,7 @@ function LivePanel() {
       <p className="hint" style={{ margin: "0 0 16px" }}>
         Turnuva sırasında geçici sıralamayı sitede yayınlar; takvimde turnuvanın yanında &quot;Canlı&quot; yazar.
         Bu sayfayı <strong>kulüpteki bilgisayarda</strong> (Chrome ya da Edge) açın, skor programının .bws dosyasını seçin
-        ve turnuva bitene kadar açık bırakın. Sıralama iki dakikada bir güncellenir; board sonuçları oyun bitene kadar
+        ve turnuva bitene kadar açık bırakın. Her yeni skordan sonra sıralama birkaç saniye içinde güncellenir; board sonuçları oyun bitene kadar
         yayınlanmaz. Oyun bitince yayını durdurun ve her zamanki gibi sonuç dosyasını yükleyin: resmî sonuç canlı
         sonucun yerine geçer.
       </p>

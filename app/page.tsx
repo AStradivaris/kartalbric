@@ -17,6 +17,7 @@ import {
 import SectionLinks from "./SectionLinks";
 import Ticker from "./Ticker";
 import Anma, { isAnmaDay } from "./Anma";
+import Occupancy from "./Occupancy";
 
 // Yönetim panelinden yapılan değişiklikler en geç 1 dakika içinde sitede görünür.
 export const revalidate = 60;
@@ -144,9 +145,13 @@ export default async function Home() {
                 <span className="date">{formatDate(a.published_at)}</span>
                 <h3>{a.title}</h3>
                 <p>{a.body}</p>
+                {a.registration_events?.capacity && a.registration_events.is_open && a.reg_count !== undefined && (
+                  <Occupancy used={a.reg_count} capacity={a.registration_events.capacity} compact />
+                )}
                 {(a.event_id || a.address) && (
                   <div className="card-actions">
-                    {a.event_id && a.registration_events?.is_open && (
+                    {a.event_id && a.registration_events?.is_open &&
+                      !(a.registration_events.capacity && (a.reg_count ?? 0) >= a.registration_events.capacity) && (
                       <a href={`/kayit/${a.event_id}`} className="btn solid">Kayıt ol</a>
                     )}
                     {a.event_id && (

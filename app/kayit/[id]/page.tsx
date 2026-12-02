@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate, getEvent, getRegistrations } from "@/lib/data";
 import RegistrationForm from "./RegistrationForm";
+import Occupancy from "../../Occupancy";
 
 // Liste her açılışta güncel olsun.
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function RegistrationPage({
   if (!event) notFound();
 
   const regs = await getRegistrations(id);
+  const full = event.capacity != null && regs.length >= event.capacity;
 
   return (
     <>
@@ -55,13 +57,22 @@ export default async function RegistrationPage({
           {regs.length} çift kayıtlı
         </p>
 
-        {event.is_open ? (
-          <RegistrationForm eventId={event.id} />
-        ) : (
+        {event.capacity != null && <Occupancy used={regs.length} capacity={event.capacity} />}
+
+        {!event.is_open ? (
           <div className="form-card">
             <h2>Kayıtlar kapandı</h2>
             <p className="empty">Bu turnuva için yeni kayıt alınmıyor.</p>
           </div>
+        ) : full ? (
+          <div className="form-card">
+            <h2>Kontenjan doldu</h2>
+            <p className="empty">
+              {event.capacity} çiftlik kontenjan dolduğu için yeni kayıt alınmıyor. Yer açılırsa bu sayfadan kayıt olabilirsiniz.
+            </p>
+          </div>
+        ) : (
+          <RegistrationForm eventId={event.id} />
         )}
 
         <section id="liste">

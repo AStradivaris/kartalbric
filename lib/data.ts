@@ -7,7 +7,8 @@ export type Announcement = {
   image_url: string | null;
   address: string | null;
   event_id: string | null;
-  registration_events: { is_open: boolean } | null;
+  registration_events: { is_open: boolean; capacity: number | null } | null;
+  reg_count?: number;
   published_at: string;
   sort_order: number;
 };
@@ -17,6 +18,7 @@ export type EventItem = {
   title: string;
   event_date: string | null;
   is_open: boolean;
+  capacity: number | null;
 };
 
 export type Registration = {
@@ -69,12 +71,22 @@ export async function getAnnouncements(limit = 6): Promise<Announcement[]> {
   if (!sb) return [];
   const { data } = await sb
     .from("announcements")
-    .select("id,title,body,image_url,address,event_id,published_at,registration_events(is_open)")
+    .select("id,title,body,image_url,address,event_id,published_at,registration_events(is_open,capacity)")
     .eq("published", true)
     .order("sort_order", { ascending: false })
     .order("published_at", { ascending: false })
     .limit(limit);
-  return (data as unknown as Announcement[]) ?? [];
+  const list = (data as unknown as Announcement[]) ?? [];
+
+  // Kontenjanlı kayıtların doluluk sayısı.
+  const ids = [...new Set(list.filter((a) => a.registration_events?.capacity).map((a) => a.event_id!))];
+  if (ids.length) {
+    const { data: rg } = await sb.from("registrations").select("event_id").in("event_id", ids);
+    const counts = new Map<string, number>();
+    for (const r of (rg as { event_id: string }[]) ?? []) counts.set(r.event_id, (counts.get(r.event_id) ?? 0) + 1);
+    for (const a of list) if (a.event_id) a.reg_count = counts.get(a.event_id) ?? 0;
+  }
+  return list;
 }
 
 export async function getLatestTournament(): Promise<Tournament | null> {
@@ -135,7 +147,7 @@ export async function getEvent(id: string): Promise<EventItem | null> {
   if (!sb) return null;
   const { data } = await sb
     .from("registration_events")
-    .select("id,title,event_date,is_open")
+    .select("id,title,event_date,is_open,capacity")
     .eq("id", id)
     .maybeSingle();
   return (data as EventItem | null) ?? null;

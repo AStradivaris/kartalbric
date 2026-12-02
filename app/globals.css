@@ -95,6 +95,31 @@ a:hover { color: var(--purple); }
 .pair-list li::before { content: counter(pair); font-weight: 800; color: var(--purple); min-width: 28px; }
 .empty { margin: 0; font-size: 16px; color: var(--muted); }
 
+/* Kontenjan doluluk göstergesi */
+.occ { --occ: #2f8f5b; --occ-bg: #e7f4ec; border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; background: #fff; margin-bottom: 24px; }
+.occ-mid { --occ: #6b2a8f; --occ-bg: #f1e9f6; }
+.occ-high { --occ: #d9822b; --occ-bg: #fbeedd; }
+.occ-full { --occ: #b83232; --occ-bg: #f8e3e3; }
+.occ-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.occ-count { font-size: 16px; color: var(--muted); }
+.occ-count strong { font-size: 28px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+.occ-pct { font-size: 14px; font-weight: 800; color: var(--occ); background: var(--occ-bg); padding: 4px 10px; border-radius: 999px; }
+.occ-bar { height: 12px; border-radius: 999px; background: var(--occ-bg); overflow: hidden; }
+.occ-bar span {
+  display: block; height: 100%; border-radius: 999px; background: var(--occ);
+  background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 100%);
+  background-size: 200% 100%; animation: occ-grow 1s ease-out both, occ-shine 2.4s linear 1s infinite;
+}
+.occ-full .occ-bar span { animation: occ-grow 1s ease-out both; }
+.occ-note { display: block; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--occ); }
+.occ-compact { padding: 14px 16px; margin: 4px 0 0; border-radius: 14px; background: var(--tint); }
+.occ-compact .occ-count strong { font-size: 20px; }
+.occ-compact .occ-bar { height: 8px; }
+.occ-compact .occ-note { margin-top: 8px; font-size: 13px; }
+@keyframes occ-grow { from { width: 0; } }
+@keyframes occ-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .occ-bar span { animation: none; } }
+
 /* Results */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
 table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; }

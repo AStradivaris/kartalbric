@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { resolveAdminLogin } from "@/lib/admin-users";
 import { formatDate, type Announcement, type Photo } from "@/lib/data";
+import Occupancy from "../Occupancy";
 import { buildTournament, formatName, type TournamentData } from "@/lib/bridge-results";
 import {
   DEFAULT_RANKING_CURRENT_URL,
@@ -437,7 +438,7 @@ function Announcements() {
   );
 }
 
-type EventItem = { id: string; title: string; event_date: string | null; is_open: boolean };
+type EventItem = { id: string; title: string; event_date: string | null; is_open: boolean; capacity: number | null };
 type Reg = { id: string; event_id: string; p1_name: string; p2_name: string };
 
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
@@ -447,6 +448,7 @@ function Registrations() {
   const [regs, setRegs] = useState<Reg[]>([]);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
+  const [cap, setCap] = useState("160");
   const [openId, setOpenId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState(false);
@@ -454,7 +456,7 @@ function Registrations() {
   const load = useCallback(async () => {
     const sb = getBrowserSupabase();
     const [{ data: ev }, { data: rg }] = await Promise.all([
-      sb.from("registration_events").select("id,title,event_date,is_open").order("created_at", { ascending: false }),
+      sb.from("registration_events").select("id,title,event_date,is_open,capacity").order("created_at", { ascending: false }),
       sb.from("registrations").select("id,event_id,p1_name,p2_name").order("created_at", { ascending: true }),
     ]);
     setEvents((ev as EventItem[]) ?? []);
@@ -469,12 +471,26 @@ function Registrations() {
     e.preventDefault();
     const { error } = await getBrowserSupabase()
       .from("registration_events")
-      .insert({ title: title.trim(), event_date: date || null });
+      .insert({ title: title.trim(), event_date: date || null, capacity: cap ? Number(cap) : null });
     setErr(!!error);
     if (error) return setMsg(error.message);
     setTitle("");
     setDate("");
     setMsg("Kayıt oluşturuldu. Duyuru eklerken bu kaydı seçebilirsiniz.");
+    load();
+  }
+
+  async function changeCapacity(ev: EventItem) {
+    const v = prompt("Kontenjan (çift sayısı). Sınırsız için boş bırakın.", ev.capacity ? String(ev.capacity) : "");
+    if (v === null) return;
+    const n = v.trim() === "" ? null : Number(v);
+    if (n !== null && (!Number.isInteger(n) || n <= 0)) {
+      setErr(true);
+      return setMsg("Kontenjan pozitif bir tam sayı olmalı.");
+    }
+    const { error } = await getBrowserSupabase().from("registration_events").update({ capacity: n }).eq("id", ev.id);
+    setErr(!!error);
+    setMsg(error ? error.message : "Kontenjan güncellendi.");
     load();
   }
 
@@ -519,6 +535,10 @@ function Registrations() {
           <label htmlFor="e-date">Turnuva tarihi (isteğe bağlı)</label>
           <input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
+        <div className="field">
+          <label htmlFor="e-cap">Kontenjan, çift sayısı (boş = sınırsız)</label>
+          <input id="e-cap" type="number" min={1} step={1} value={cap} onChange={(e) => setCap(e.target.value)} />
+        </div>
         <button className="btn-admin">Oluştur</button>
         {msg && <p className={`msg${err ? " err" : ""}`}>{msg}</p>}
       </form>
@@ -537,13 +557,15 @@ function Registrations() {
               <h2>{ev.title}</h2>
               <p className="hint" style={{ margin: "-8px 0 16px" }}>
                 {ev.event_date ? `${formatDate(ev.event_date)} · ` : ""}
-                {list.length} çift · kayıt {ev.is_open ? "açık" : "kapalı"}
+                {list.length}{ev.capacity ? ` / ${ev.capacity}` : ""} çift · kayıt {ev.is_open ? "açık" : "kapalı"}
               </p>
+              {ev.capacity && <Occupancy used={list.length} capacity={ev.capacity} />}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                 <button className="tab" onClick={() => setOpenId(openId === ev.id ? null : ev.id)}>
                   {openId === ev.id ? "Listeyi gizle" : "Kayıtları gör"}
                 </button>
                 <button className="tab" onClick={() => copyLink(ev)}>Bağlantıyı kopyala</button>
+                <button className="tab" onClick={() => changeCapacity(ev)}>Kontenjan</button>
                 <button className="tab" onClick={() => toggleOpen(ev)}>
                   {ev.is_open ? "Kaydı kapat" : "Kaydı aç"}
                 </button>

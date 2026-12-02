@@ -45,8 +45,10 @@ export default function RegistrationForm({ eventId }: { eventId: string }) {
 
     if (error) {
       return setMsg(
-        error.code === "23505"
+ error.code === "23505"
           ? "Bu çift bu turnuvaya zaten kayıtlı."
+          : error.message?.includes("kontenjan_dolu")
+          ? "Üzgünüz, kontenjan doldu. Yeni kayıt alınmıyor."
           : "Kayıt yapılamadı. Kayıtlar kapanmış olabilir, lütfen tekrar deneyin."
       );
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { resolveAdminLogin } from "@/lib/admin-users";
@@ -652,7 +652,7 @@ function ResultsAndRankings() {
   return (
     <>
       <TournamentUpload />
-      <LiveSetup />
+      <LivePanel />
       <PlayerList />
       <LinkSetting
         settingKey="results_url"
@@ -970,63 +970,263 @@ function TournamentUpload() {
 
 // ---- Canlı sonuç ----
 
-// Kulüpteki sunucunun (TD ekranı) siteye canlı sıralama yazabilmesi için kod üretir.
-// Kod = site adresi + herkese açık anahtar + canlı yayın anahtarı. Canlı yayın anahtarı veritabanında
-// yalnızca özeti (hash) olarak saklanır; bu yüzden kod sadece üretildiği anda gösterilir.
-function LiveSetup() {
-  const [code, setCode] = useState("");
-  const [msg, setMsg] = useState("");
-  const [err, setErr] = useState(false);
-  const [busy, setBusy] = useState(false);
+// Yayın ayarı tarayıcıda (IndexedDB) saklanır: sayfa yenilense de aynı dosyayla devam edilebilir.
+type LiveJob = { handle: FileSystemFileHandle; title: string; date: string };
+type LiveStatus = {
+  lastSuccess?: Date;
+  lastError?: string;
+  results?: number;
+  pairs?: number;
+  warnings?: string[];
+  fileTime?: Date;
+};
 
-  async function create() {
-    if (!confirm("Yeni canlı yayın kodu üretilsin mi? Kulüpteki bilgisayarda kayıtlı eski kod çalışmaz hâle gelir.")) return;
-    setBusy(true);
-    const { data, error } = await getBrowserSupabase().rpc("create_live_key");
-    setBusy(false);
-    if (error || typeof data !== "string") {
-      setErr(true);
-      setMsg(error?.message ?? "Kod üretilemedi.");
+const LIVE_INTERVAL_MS = 2 * 60 * 1000;
+
+function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("kartalbric-admin", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("kv");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("kv", mode);
+      const req = fn(tx.objectStore("kv"));
+      req.onsuccess = () => resolve(req.result as T);
+      req.onerror = () => reject(req.error);
+    };
+  });
+}
+const loadJob = () => idb<LiveJob | undefined>("readonly", (s) => s.get("live")).catch(() => undefined);
+const saveJob = (job: LiveJob) => idb("readwrite", (s) => s.put(job, "live"));
+const clearJob = () => idb("readwrite", (s) => s.delete("live")).catch(() => undefined);
+
+function istanbulDate(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+}
+
+// Oyun sırasında geçici sıralamayı yayınlar. Bu sayfa kulüpteki bilgisayarda (Chrome/Edge) açık kalmalı:
+// tarayıcı, skor programının .bws dosyasını iki dakikada bir yeniden okur, sıralamayı hesaplar ve siteye yazar.
+// Board sonuçları gönderilmez. Oyun bitince her zamanki gibi skor programının sonucu yüklenir; o, canlı kaydın yerine geçer.
+function LivePanel() {
+  const supported = typeof window !== "undefined" && "showOpenFilePicker" in window;
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(istanbulDate());
+  const [handle, setHandle] = useState<FileSystemFileHandle | null>(null);
+  const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState<LiveJob | null>(null); // yarıda kalmış yayın (sayfa yenilendi)
+  const [status, setStatus] = useState<LiveStatus>({});
+  const [msg, setMsg] = useState("");
+  const jobRef = useRef<LiveJob | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    loadJob().then((j) => j && setPaused(j));
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      wakeRef.current?.release().catch(() => {});
+    };
+  }, []);
+
+  // Ekran açık kalsın (bilgisayar uyursa yayın durur). Sekme tekrar görünür olunca yeniden istenir.
+  const keepAwake = useCallback(async () => {
+    try {
+      const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+      if (wl) wakeRef.current = await wl.request("screen");
+    } catch {
+      /* izin verilmezse sorun değil */
+    }
+  }, []);
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible" && jobRef.current) keepAwake();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [keepAwake]);
+
+  // Dosyayı okuyup her bölüm için sıralamayı yazar.
+  const publish = useCallback(async (finished: boolean) => {
+    const job = jobRef.current;
+    if (!job || busyRef.current) return;
+    busyRef.current = true;
+    try {
+      const file = await job.handle.getFile();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const [{ readBws }, { computeLiveRanking }] = await Promise.all([import("@/lib/bws-file"), import("@/lib/live-ranking")]);
+      const bws = readBws(bytes);
+      if (!bws.sections.length) throw new Error("Dosyada bölüm yok. Doğru .bws dosyasını seçtiğinizden emin olun.");
+      let results = 0, pairs = 0;
+      const warnings: string[] = [];
+      for (const sec of bws.sections) {
+        const r = computeLiveRanking(sec);
+        results += r.results;
+        pairs += r.pairs.length;
+        warnings.push(...r.warnings);
+        const { error } = await getBrowserSupabase().rpc("publish_live", {
+          p_live_key: `${bws.sessionGuid || file.name}:${sec.letter}`,
+          p_title: bws.sections.length > 1 ? `${job.title} ${sec.letter}` : job.title,
+          p_played_on: job.date,
+          p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs },
+        });
+        if (error) throw new Error(error.message);
+      }
+      setStatus({ lastSuccess: new Date(), results, pairs, warnings, fileTime: new Date(file.lastModified) });
+    } catch (e) {
+      // Skor programı tam o anda dosyaya yazıyorsa okuma başarısız olabilir; bir sonraki turda tekrar denenir.
+      const text = e instanceof Error ? e.message : String(e);
+      setStatus((s) => ({ ...s, lastError: `${new Date().toLocaleTimeString("tr-TR")}: ${text}` }));
+    } finally {
+      busyRef.current = false;
+    }
+  }, []);
+
+  const begin = useCallback(async (job: LiveJob) => {
+    jobRef.current = job;
+    await saveJob(job);
+    setRunning(true);
+    setPaused(null);
+    setStatus({});
+    await keepAwake();
+    await publish(false);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => publish(false), LIVE_INTERVAL_MS);
+  }, [keepAwake, publish]);
+
+  async function pickFile() {
+    try {
+      const [h] = await (window as unknown as { showOpenFilePicker: (o: object) => Promise<FileSystemFileHandle[]> }).showOpenFilePicker({
+        types: [{ description: "Bridgemate dosyası", accept: { "application/octet-stream": [".bws"] } }],
+        multiple: false,
+      });
+      setHandle(h);
+      setMsg("");
+    } catch {
+      /* vazgeçildi */
+    }
+  }
+
+  async function start(e: React.FormEvent) {
+    e.preventDefault();
+    if (!handle || !title.trim() || !date) return;
+    await begin({ handle, title: title.trim(), date });
+  }
+
+  async function resume() {
+    if (!paused) return;
+    const h = paused.handle as FileSystemFileHandle & { requestPermission?: (o: { mode: "read" }) => Promise<PermissionState> };
+    const perm = h.requestPermission ? await h.requestPermission({ mode: "read" }) : "granted";
+    if (perm !== "granted") {
+      setMsg("Dosyayı okuma izni verilmedi. Yayına devam etmek için izin verin ya da dosyayı yeniden seçin.");
       return;
     }
-    const payload = {
-      u: process.env.NEXT_PUBLIC_SUPABASE_URL,
-      a: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      k: data,
-    };
-    setCode("TBM1." + btoa(JSON.stringify(payload)));
-    setErr(false);
-    setMsg("Kod üretildi. Kopyalayıp kulüpteki bilgisayarda TD ekranının \"Canlı yayın\" bölümüne yapıştırın.");
+    setTitle(paused.title);
+    setDate(paused.date);
+    setHandle(paused.handle);
+    await begin(paused);
   }
 
-  async function copy() {
-    await navigator.clipboard.writeText(code);
-    setMsg("Kod panoya kopyalandı.");
+  async function stop() {
+    if (!confirm("Canlı yayın durdurulsun mu? Sitede son sıralama \"geçici sonuç\" olarak kalır; resmî sonucu yükleyince onun yerine geçer.")) return;
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    await publish(true);
+    jobRef.current = null;
+    await clearJob();
+    await wakeRef.current?.release().catch(() => {});
+    wakeRef.current = null;
+    setRunning(false);
+    setMsg("Yayın durduruldu.");
   }
+
+  async function discardPaused() {
+    await clearJob();
+    setPaused(null);
+  }
+
+  const t = (d?: Date) => (d ? d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 
   return (
     <div className="panel">
       <h2>Canlı sonuç</h2>
       <p className="hint" style={{ margin: "0 0 16px" }}>
-        Kulüpteki bilgisayar oyun sırasında geçici sıralamayı siteye gönderir; takvimde turnuvanın yanında
-        &quot;Canlı&quot; yazar. Board sonuçları oyun bitene kadar yayınlanmaz. Oyun bitince her zamanki gibi skor
-        programının dosyasını yükleyin: resmî sonuç canlı sonucun yerine geçer.
-        <br />
-        Kulüpteki bilgisayarı ilk kez bağlarken (ya da kod kaybolursa) yeni kod üretin.
+        Turnuva sırasında geçici sıralamayı sitede yayınlar; takvimde turnuvanın yanında &quot;Canlı&quot; yazar.
+        Bu sayfayı <strong>kulüpteki bilgisayarda</strong> (Chrome ya da Edge) açın, skor programının .bws dosyasını seçin
+        ve turnuva bitene kadar açık bırakın. Sıralama iki dakikada bir güncellenir; board sonuçları oyun bitene kadar
+        yayınlanmaz. Oyun bitince yayını durdurun ve her zamanki gibi sonuç dosyasını yükleyin: resmî sonuç canlı
+        sonucun yerine geçer.
       </p>
-      <button className="btn-admin" onClick={create} disabled={busy}>
-        {busy ? "Üretiliyor..." : "Yeni canlı yayın kodu üret"}
-      </button>
-      {code && (
-        <div className="field" style={{ marginTop: 16 }}>
-          <label htmlFor="live-code">Canlı yayın kodu (yalnızca şimdi gösterilir)</label>
-          <textarea id="live-code" readOnly value={code} style={{ minHeight: 90, fontFamily: "monospace", fontSize: 12 }} />
-          <button type="button" className="btn-edit" onClick={copy} style={{ alignSelf: "flex-start" }}>
-            Kopyala
-          </button>
+
+      {!supported && (
+        <p className="msg err">Bu tarayıcı dosyayı sürekli okuyamıyor. Canlı yayın için Chrome ya da Edge kullanın.</p>
+      )}
+
+      {supported && paused && !running && (
+        <div className="panel" style={{ background: "var(--tint)", marginBottom: 16 }}>
+          <strong>Yarıda kalmış yayın: {paused.title}</strong>
+          <p className="hint" style={{ margin: "6px 0 12px" }}>
+            Dosya: {paused.handle.name}. Sayfa yenilendiği için yayın durdu.
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="btn-admin" onClick={resume}>Yayına devam et</button>
+            <button className="btn-edit" onClick={discardPaused}>Vazgeç</button>
+          </div>
         </div>
       )}
-      {msg && <p className={`msg${err ? " err" : ""}`}>{msg}</p>}
+
+      {supported && !running && (
+        <form onSubmit={start}>
+          <div className="field">
+            <label htmlFor="lv-title">Turnuva adı</label>
+            <input id="lv-title" placeholder="ör. Pazar Simultane" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={80} />
+          </div>
+          <div className="field">
+            <label htmlFor="lv-date">Tarih</label>
+            <input id="lv-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Skor dosyası (.bws)</label>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <button type="button" className="btn-edit" onClick={pickFile}>Dosya seç</button>
+              <span className="hint" style={{ margin: 0 }}>{handle ? handle.name : "Seçilmedi"}</span>
+            </div>
+          </div>
+          <button className="btn-admin" disabled={!handle || !title.trim() || !date}>Yayını başlat</button>
+        </form>
+      )}
+
+      {running && (
+        <div>
+          <p style={{ margin: "0 0 8px" }}>
+            <span className="live-dot" /> <strong>Yayında:</strong> {jobRef.current?.title} ({jobRef.current?.handle.name})
+          </p>
+          <p className="hint" style={{ margin: "0 0 12px" }}>
+            {status.lastSuccess
+              ? `Son gönderim ${t(status.lastSuccess)} · ${status.results} sonuç · ${status.pairs} çift · dosya ${t(status.fileTime)}'de değişti`
+              : "İlk gönderim yapılıyor..."}
+          </p>
+          {status.lastError && (
+            <p className="msg err" style={{ margin: "0 0 12px" }}>
+              Son deneme başarısız ({status.lastError}). Bir sonraki turda tekrar denenecek.
+            </p>
+          )}
+          {!!status.warnings?.length && (
+            <details style={{ marginBottom: 12 }}>
+              <summary className="hint" style={{ margin: 0 }}>{status.warnings.length} uyarı</summary>
+              <ul className="hint">{status.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+            </details>
+          )}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="btn-edit" onClick={() => publish(false)}>Şimdi güncelle</button>
+            <button className="btn-del" onClick={stop}>Yayını durdur</button>
+          </div>
+          <p className="hint" style={{ margin: "12px 0 0" }}>
+            Bu sekmeyi kapatmayın ve bilgisayarı uyku moduna almayın. Kapanırsa sayfayı açıp &quot;Yayına devam et&quot;e basın.
+          </p>
+        </div>
+      )}
+      {msg && <p className="msg">{msg}</p>}
     </div>
   );
 }

@@ -79,3 +79,8 @@
 .pager button.on { background: var(--purple, #6a2c91); border-color: var(--purple, #6a2c91); color: #fff; }
 .pager button:disabled { opacity: 0.4; cursor: default; }
 .pager .gap { padding: 0 4px; color: #8a8396; }
+
+/* Canlı yayın göstergesi */
+.live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: #d92d20; vertical-align: 0; animation: live-dot 1.4s ease-in-out infinite; }
+@keyframes live-dot { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

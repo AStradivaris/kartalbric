@@ -121,7 +121,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const lehman = t.data.kind === "lehman";
   // Canlı (geçici) sonuçta yalnızca sıralama var: board ve çift ayrıntısı oyun bitene kadar gösterilmez.
   const live = t.live === true;
-  const liveNow = live && isLiveNow(t);
+  const liveNow = live && isLiveNow({ ...t, live_finished: t.data.live?.finished === true });
   const namesOf = (p: Pair) => (p.names.length ? p.names : [`Çift ${p.id}`]);
   const liveTime = t.data.live?.updatedAt
     ? new Date(t.data.live.updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" })

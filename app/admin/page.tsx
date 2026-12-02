@@ -831,7 +831,14 @@ function TournamentUpload() {
 
   async function remove(t: AdminTournament) {
     if (!confirm(`"${t.title}" (${formatDate(t.played_on)}) sonuçları silinsin mi?`)) return;
-    await getBrowserSupabase().from("tournaments").delete().eq("id", t.id);
+    const { error, count } = await getBrowserSupabase().from("tournaments").delete({ count: "exact" }).eq("id", t.id);
+    if (error || count === 0) {
+      setErr(true);
+      setMsg(error ? `Silinemedi: ${error.message}` : "Silinemedi: kayıt bulunamadı ya da silme yetkisi yok (oturumu kapatıp yeniden girin).");
+      return;
+    }
+    setErr(false);
+    setMsg(`"${t.title}" silindi.`);
     // Sayfadaki son kayıt silindiyse bir önceki sayfaya dön
     if (items.length === 1 && page > 0) setPage(page - 1);
     else load(page);

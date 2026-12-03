@@ -70,7 +70,11 @@ export type TournamentData = {
   players?: LehmanPlayer[];
   singleWinner?: boolean; // tek kazananlı turnuva: K-G ve D-B için ortak sıralama
   // Canlı (geçici) sonuç: kulüpteki sunucu oyun sırasında yazar; board'lar boş gelir.
-  live?: { updatedAt: string; finished: boolean; results: number };
+  live?: {
+    updatedAt: string; finished: boolean; results: number;
+    // Oyunun ilerleyişi (eski yayınlarda yok).
+    round?: number; rounds?: number; boardsScored?: number; boardsComplete?: number; boardsTotal?: number;
+  };
 };
 
 const VUL: Board["vul"][] = ["-", "NS", "EW", "Hep", "NS", "EW", "Hep", "-", "EW", "Hep", "-", "NS", "Hep", "-", "NS", "EW"];

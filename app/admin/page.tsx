@@ -1008,6 +1008,7 @@ type LiveStatus = {
   pairs?: number;
   warnings?: string[];
   fileTime?: Date;
+  progress?: string;
 };
 
 // Dosya 10 saniyede bir kontrol edilir; yalnızca değiştiyse (yeni skor) sıralama yeniden gönderilir.
@@ -1099,8 +1100,11 @@ function LivePanel() {
       if (!bws.sections.length) throw new Error("Dosyada bölüm yok. Doğru .bws dosyasını seçtiğinizden emin olun.");
       let results = 0, pairs = 0;
       const warnings: string[] = [];
+      const prog: string[] = [];
       for (const sec of bws.sections) {
         const r = computeLiveRanking(sec);
+        const p = r.progress;
+        prog.push(`${bws.sections.length > 1 ? `${sec.letter}: ` : ""}raunt ${p.round}/${p.rounds} · ${p.boardsScored}/${p.boardsTotal} board`);
         results += r.results;
         pairs += r.pairs.length;
         warnings.push(...r.warnings);
@@ -1108,12 +1112,12 @@ function LivePanel() {
           p_live_key: `${bws.sessionGuid || file.name}:${sec.letter}`,
           p_title: bws.sections.length > 1 ? `${job.title} ${sec.letter}` : job.title,
           p_played_on: job.date,
-          p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs },
+          p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs, ...r.progress },
         });
         if (error) throw new Error(error.message);
       }
       sentRef.current = { modified: file.lastModified, size: file.size, at: Date.now() };
-      setStatus({ lastSuccess: new Date(), results, pairs, warnings, fileTime: new Date(file.lastModified) });
+      setStatus({ lastSuccess: new Date(), results, pairs, warnings, fileTime: new Date(file.lastModified), progress: prog.join(" · ") });
     } catch (e) {
       // Skor programı tam o anda dosyaya yazıyorsa okuma başarısız olabilir; bir sonraki turda tekrar denenir.
       const text = e instanceof Error ? e.message : String(e);
@@ -1245,7 +1249,7 @@ function LivePanel() {
           </p>
           <p className="hint" style={{ margin: "0 0 12px" }}>
             {status.lastSuccess
-              ? `Son gönderim ${t(status.lastSuccess)} · ${status.results} sonuç · ${status.pairs} çift · dosya ${t(status.fileTime)}'de değişti`
+              ? `Son gönderim ${t(status.lastSuccess)} · ${status.results} sonuç · ${status.pairs} çift · ${status.progress} · dosya ${t(status.fileTime)}'de değişti`
               : "İlk gönderim yapılıyor..."}
           </p>
           {status.lastError && (

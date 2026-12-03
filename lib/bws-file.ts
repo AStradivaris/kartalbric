@@ -37,7 +37,10 @@ export function readBws(bytes: Uint8Array): BwsFile {
         winners: num(s.Winners) || 2,
         rounds: rounds
           .filter((r) => num(r.Section) === id)
-          .map((r) => ({ table: num(r.Table), round: num(r.Round), ns: num(r.NSPair), ew: num(r.EWPair) })),
+          .map((r) => ({
+            table: num(r.Table), round: num(r.Round), ns: num(r.NSPair), ew: num(r.EWPair),
+            low: num(r.LowBoard), high: num(r.HighBoard),
+          })),
         rows: received
           .filter((r) => num(r.Section) === id)
           .map((r) => ({

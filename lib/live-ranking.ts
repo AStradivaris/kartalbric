@@ -14,7 +14,7 @@ export type Seat = "N" | "E" | "S" | "W";
 export type BwsSection = {
   letter: string;
   winners: number; // 1: tek galip (ortak sıralama), 2: K-G ve D-B ayrı
-  rounds: { table: number; round: number; ns: number; ew: number }[];
+  rounds: { table: number; round: number; ns: number; ew: number; low?: number; high?: number }[];
   rows: {
     id: number; table: number; round: number; board: number; ns: number; ew: number;
     seat: string; contract: string; result: string; remarks: string; erased: boolean;
@@ -27,8 +27,18 @@ export type LivePair = {
   mp: number; top: number; pct: number; boards: number; numbers: string[];
 };
 
+/** Oyunun ilerleyişi: hangi rauntta olunduğu ve kaç board'un skora yansıdığı. */
+export type LiveProgress = {
+  round: number; // sonuç gelen en ileri raunt
+  rounds: number; // toplam raunt (RoundData)
+  boardsScored: number; // en az bir sonucu girilmiş, sıralamaya yansıyan board
+  boardsComplete: number; // planlanan tüm masalarda oynanmış board
+  boardsTotal: number; // oturumdaki toplam board
+};
+
 export type LiveRanking = {
   letter: string; singleWinner: boolean; results: number; pairs: LivePair[]; warnings: string[];
+  progress: LiveProgress;
 };
 
 const VUL = ["None", "NS", "EW", "All", "NS", "EW", "All", "None", "EW", "All", "None", "NS", "All", "None", "NS", "EW"];
@@ -174,5 +184,22 @@ export function computeLiveRanking(sec: BwsSection): LiveRanking {
       });
     });
   }
-  return { letter: sec.letter, singleWinner: single, results: results.length, pairs, warnings };
+
+  // İlerleme. Her board'un kaç kez oynanacağı RoundData'daki board aralıklarından (LowBoard-HighBoard) çıkar.
+  const planned = new Map<number, number>();
+  for (const r of sec.rounds) {
+    if (!r.low || !r.high || r.high < r.low || r.ns <= 0 || r.ew <= 0) continue;
+    for (let b = r.low; b <= r.high; b++) planned.set(b, (planned.get(b) ?? 0) + 1);
+  }
+  const played = new Map<number, number>();
+  for (const r of results) played.set(r.board, (played.get(r.board) ?? 0) + 1);
+  const progress: LiveProgress = {
+    round: results.reduce((m, r) => Math.max(m, r.round), 0),
+    rounds: sec.rounds.reduce((m, r) => Math.max(m, r.round), 0),
+    boardsScored: played.size,
+    boardsComplete: [...played].filter(([b, n]) => (planned.get(b) ?? Infinity) <= n).length,
+    boardsTotal: planned.size || played.size,
+  };
+
+  return { letter: sec.letter, singleWinner: single, results: results.length, pairs, warnings, progress };
 }

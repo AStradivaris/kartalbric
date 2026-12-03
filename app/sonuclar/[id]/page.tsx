@@ -13,6 +13,7 @@ import {
   type BoardResult,
   type Pair,
   type Seat,
+  type TournamentData,
 } from "@/lib/bridge-results";
 
 // Canlı sonuçta sıralama birkaç saniyede bir değişebilir; veri en fazla 15 saniye önbellekte kalır.
@@ -169,6 +170,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           </span>
         </p>
       )}
+      {live && t.data.live?.rounds ? <LiveProgressView p={t.data.live} /> : null}
       {liveNow && <LiveRefresh />}
       <div className="view-tabs">
         <a href={base} className={!board && !pair ? "on" : undefined}>{lehman ? "Masalar" : "Sıralama"}</a>
@@ -600,5 +602,45 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         </section>
       ))}
     </>
+  );
+}
+
+// Canlı yayında oyunun ilerleyişi: raunt ve skora yansıyan board sayısı.
+function LiveProgressView({ p }: { p: NonNullable<TournamentData["live"]> }) {
+  const rounds = p.rounds ?? 0;
+  const round = Math.min(p.round ?? 0, rounds);
+  const total = p.boardsTotal ?? 0;
+  const scored = Math.min(p.boardsScored ?? 0, total);
+  const complete = Math.min(p.boardsComplete ?? 0, scored);
+  const pct = (n: number) => (total > 0 ? `${(100 * n) / total}%` : "0%");
+  return (
+    <div className="live-prog">
+      <div className="live-prog-tile">
+        <span className="live-prog-label">Raunt</span>
+        <span className="live-prog-value">
+          <strong>{round || "–"}</strong> / {rounds}
+        </span>
+        <div className="live-rounds" aria-label={`${rounds} rauntun ${round}. rauntu oynanıyor`}>
+          {Array.from({ length: rounds }, (_, i) => (
+            <span key={i} className={i + 1 < round ? "done" : i + 1 === round ? "now" : undefined} />
+          ))}
+        </div>
+      </div>
+      {total > 0 && (
+        <div className="live-prog-tile">
+          <span className="live-prog-label">Skora yansıyan board</span>
+          <span className="live-prog-value">
+            <strong>{scored}</strong> / {total}
+          </span>
+          <div className="live-boards" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={scored}>
+            <span className="scored" style={{ width: pct(scored) }} />
+            <span className="complete" style={{ width: pct(complete) }} />
+          </div>
+          <span className="live-prog-note">
+            {complete === total ? "Tüm board'lar bütün masalarda oynandı" : `${complete} board tüm masalarda oynandı`}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

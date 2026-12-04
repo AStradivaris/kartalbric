@@ -450,6 +450,11 @@ function Registrations() {
   const [date, setDate] = useState("");
   const [cap, setCap] = useState("160");
   const [openId, setOpenId] = useState<string | null>(null);
+  // Düzenlenen kayıt ve formdaki isimler
+  const [editId, setEditId] = useState<string | null>(null);
+  const [e1, setE1] = useState("");
+  const [e2, setE2] = useState("");
+  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState(false);
 
@@ -519,6 +524,33 @@ function Registrations() {
   async function removeEvent(ev: EventItem) {
     if (!confirm(`"${ev.title}" ve tüm kayıtları silinsin mi?`)) return;
     await getBrowserSupabase().from("registration_events").delete().eq("id", ev.id);
+    load();
+  }
+
+  function startEdit(r: Reg) {
+    setEditId(r.id);
+    setE1(r.p1_name);
+    setE2(r.p2_name);
+    setMsg("");
+  }
+
+  async function saveEdit(r: Reg) {
+    const clean = (x: string) => x.trim().replace(/\s+/g, " ");
+    const a = clean(e1);
+    const b = clean(e2);
+    setErr(true);
+    if (a.length < 3 || b.length < 3) return setMsg("İsimler en az 3 harf olmalı.");
+    if (a.toLowerCase() === b.toLowerCase()) return setMsg("İki oyuncu aynı kişi olamaz.");
+    setSaving(true);
+    // Sadece isimler değişir; kayıt sırası (kayıt zamanı) aynı kalır.
+    const { error } = await getBrowserSupabase().from("registrations").update({ p1_name: a, p2_name: b }).eq("id", r.id);
+    setSaving(false);
+    if (error) {
+      return setMsg(error.code === "23505" ? "Bu çift bu turnuvada zaten kayıtlı." : `Kaydedilemedi: ${error.message}`);
+    }
+    setErr(false);
+    setMsg(`Kayıt güncellendi: ${a} / ${b}`);
+    setEditId(null);
     load();
   }
 
@@ -603,14 +635,36 @@ function Registrations() {
                           key={r.id}
                           style={ev.main_slots && i === ev.main_slots ? { borderTop: "4px solid #1d1a24", paddingTop: 12 } : undefined}
                         >
-                          <div className="meta" style={{ flex: 1 }}>
-                            <strong>
-                              {i + 1}. {r.p1_name} / {r.p2_name}
-                            </strong>
-                            {ev.main_slots && i >= ev.main_slots && <span className="badge">Yedek {i - ev.main_slots + 1}</span>}
-                            {dup && <span className="badge">Tekrar eden isim, kontrol edin</span>}
-                          </div>
-                          <button className="btn-del" onClick={() => removeReg(r)}>Sil</button>
+                          {editId === r.id ? (
+                            <form
+                              className="reg-edit"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                saveEdit(r);
+                              }}
+                            >
+                              <span className="reg-edit-no">{i + 1}.</span>
+                              <input value={e1} onChange={(e) => setE1(e.target.value)} maxLength={80} aria-label="1. oyuncu" autoFocus />
+                              <input value={e2} onChange={(e) => setE2(e.target.value)} maxLength={80} aria-label="2. oyuncu" />
+                              <div className="reg-edit-actions">
+                                <button className="btn-admin" disabled={saving}>{saving ? "Kaydediliyor..." : "Kaydet"}</button>
+                                <button type="button" className="tab" onClick={() => setEditId(null)}>Vazgeç</button>
+                              </div>
+                              {msg && err && <p className="msg err" style={{ flexBasis: "100%", margin: 0 }}>{msg}</p>}
+                            </form>
+                          ) : (
+                            <>
+                              <div className="meta" style={{ flex: 1 }}>
+                                <strong>
+                                  {i + 1}. {r.p1_name} / {r.p2_name}
+                                </strong>
+                                {ev.main_slots && i >= ev.main_slots && <span className="badge">Yedek {i - ev.main_slots + 1}</span>}
+                                {dup && <span className="badge">Tekrar eden isim, kontrol edin</span>}
+                              </div>
+                              <button className="tab" onClick={() => startEdit(r)}>Düzenle</button>
+                              <button className="btn-del" onClick={() => removeReg(r)}>Sil</button>
+                            </>
+                          )}
                         </li>
                       );
                     })}

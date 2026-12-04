@@ -146,7 +146,7 @@ export default async function Home() {
                 <h3>{a.title}</h3>
                 <p>{a.body}</p>
                 {a.registration_events?.capacity && a.registration_events.is_open && a.reg_count !== undefined && (
-                  <Occupancy used={a.reg_count} capacity={a.registration_events.capacity} compact />
+                  <Occupancy used={a.reg_count} capacity={a.registration_events.capacity} mainSlots={a.registration_events.main_slots} compact />
                 )}
                 {(a.event_id || a.address) && (
                   <div className="card-actions">

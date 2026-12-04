@@ -37,6 +37,13 @@ export default async function RegistrationPage({
 
   const regs = await getRegistrations(id);
   const full = event.capacity != null && regs.length >= event.capacity;
+  // Asil kontenjandan sonraki kayıtlar yedektir.
+  const main = event.main_slots && (event.capacity == null || event.main_slots < event.capacity) ? event.main_slots : null;
+  const mainRegs = main !== null ? regs.slice(0, main) : regs;
+  const reserveRegs = main !== null ? regs.slice(main) : [];
+  const reserveNote = main !== null
+    ? `Masa sayımız ${Math.floor(main / 2)} olduğu için turnuvada ilk ${main} çift oynayacaktır. Bu çizginin altındaki çiftler yedek listededir; asil listeden gelemeyen çift olursa kayıt sırasına göre oynayabilecektir. Anlayışınız için teşekkür ederiz.`
+    : "";
 
   return (
     <>
@@ -57,7 +64,7 @@ export default async function RegistrationPage({
           {regs.length} çift kayıtlı
         </p>
 
-        {event.capacity != null && <Occupancy used={regs.length} capacity={event.capacity} />}
+        {event.capacity != null && <Occupancy used={regs.length} capacity={event.capacity} mainSlots={main} />}
 
         {!event.is_open ? (
           <div className="form-card">
@@ -72,7 +79,15 @@ export default async function RegistrationPage({
             </p>
           </div>
         ) : (
-          <RegistrationForm eventId={event.id} />
+          <>
+            {main !== null && regs.length >= main && (
+              <p className="reserve-info">
+                Asil liste ({main} çift) doldu. Bu formdan yapacağınız kayıt <strong>yedek listeye</strong> alınacaktır;
+                asil listeden gelemeyen çift olursa kayıt sırasına göre oynayabileceksiniz.
+              </p>
+            )}
+            <RegistrationForm eventId={event.id} />
+          </>
         )}
 
         <section id="liste">
@@ -80,13 +95,34 @@ export default async function RegistrationPage({
           {regs.length === 0 ? (
             <p className="empty">Henüz kayıt yok.</p>
           ) : (
-            <ol className="pair-list">
-              {regs.map((r) => (
-                <li key={r.id}>
-                  {r.p1_name} / {r.p2_name}
-                </li>
-              ))}
-            </ol>
+            <>
+              <ol className="pair-list">
+                {mainRegs.map((r) => (
+                  <li key={r.id}>
+                    {r.p1_name} / {r.p2_name}
+                  </li>
+                ))}
+              </ol>
+              {main !== null && regs.length >= main && (
+                <>
+                  <div className="reserve-cut">
+                    <h3>Yedek liste</h3>
+                    <p>{reserveNote}</p>
+                  </div>
+                  {reserveRegs.length === 0 ? (
+                    <p className="empty">Henüz yedek kayıt yok.</p>
+                  ) : (
+                    <ol className="pair-list reserve">
+                      {reserveRegs.map((r) => (
+                        <li key={r.id}>
+                          {r.p1_name} / {r.p2_name}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </>
+              )}
+            </>
           )}
         </section>
       </main>

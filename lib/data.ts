@@ -7,7 +7,7 @@ export type Announcement = {
   image_url: string | null;
   address: string | null;
   event_id: string | null;
-  registration_events: { is_open: boolean; capacity: number | null } | null;
+  registration_events: { is_open: boolean; capacity: number | null; main_slots: number | null } | null;
   reg_count?: number;
   published_at: string;
   sort_order: number;
@@ -19,6 +19,7 @@ export type EventItem = {
   event_date: string | null;
   is_open: boolean;
   capacity: number | null;
+  main_slots: number | null; // asil kontenjan; sonrası yedek
 };
 
 export type Registration = {
@@ -71,7 +72,7 @@ export async function getAnnouncements(limit = 6): Promise<Announcement[]> {
   if (!sb) return [];
   const { data } = await sb
     .from("announcements")
-    .select("id,title,body,image_url,address,event_id,published_at,registration_events(is_open,capacity)")
+    .select("id,title,body,image_url,address,event_id,published_at,registration_events(is_open,capacity,main_slots)")
     .eq("published", true)
     .order("sort_order", { ascending: false })
     .order("published_at", { ascending: false })
@@ -147,7 +148,7 @@ export async function getEvent(id: string): Promise<EventItem | null> {
   if (!sb) return null;
   const { data } = await sb
     .from("registration_events")
-    .select("id,title,event_date,is_open,capacity")
+    .select("id,title,event_date,is_open,capacity,main_slots")
     .eq("id", id)
     .maybeSingle();
   return (data as EventItem | null) ?? null;

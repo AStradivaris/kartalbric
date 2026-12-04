@@ -438,7 +438,7 @@ function Announcements() {
   );
 }
 
-type EventItem = { id: string; title: string; event_date: string | null; is_open: boolean; capacity: number | null };
+type EventItem = { id: string; title: string; event_date: string | null; is_open: boolean; capacity: number | null; main_slots: number | null };
 type Reg = { id: string; event_id: string; p1_name: string; p2_name: string };
 
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
@@ -456,7 +456,7 @@ function Registrations() {
   const load = useCallback(async () => {
     const sb = getBrowserSupabase();
     const [{ data: ev }, { data: rg }] = await Promise.all([
-      sb.from("registration_events").select("id,title,event_date,is_open,capacity").order("created_at", { ascending: false }),
+      sb.from("registration_events").select("id,title,event_date,is_open,capacity,main_slots").order("created_at", { ascending: false }),
       sb.from("registrations").select("id,event_id,p1_name,p2_name").order("created_at", { ascending: true }),
     ]);
     setEvents((ev as EventItem[]) ?? []);
@@ -491,6 +491,23 @@ function Registrations() {
     const { error } = await getBrowserSupabase().from("registration_events").update({ capacity: n }).eq("id", ev.id);
     setErr(!!error);
     setMsg(error ? error.message : "Kontenjan güncellendi.");
+    load();
+  }
+
+  async function changeMain(ev: EventItem) {
+    const v = prompt(
+      "Asil kontenjan (çift sayısı). Bundan sonraki kayıtlar yedek listede görünür. Yedek yoksa boş bırakın.",
+      ev.main_slots ? String(ev.main_slots) : ""
+    );
+    if (v === null) return;
+    const n = v.trim() === "" ? null : Number(v);
+    if (n !== null && (!Number.isInteger(n) || n <= 0)) {
+      setErr(true);
+      return setMsg("Asil kontenjan pozitif bir tam sayı olmalı.");
+    }
+    const { error } = await getBrowserSupabase().from("registration_events").update({ main_slots: n }).eq("id", ev.id);
+    setErr(!!error);
+    setMsg(error ? error.message : "Asil kontenjan güncellendi.");
     load();
   }
 
@@ -557,15 +574,18 @@ function Registrations() {
               <h2>{ev.title}</h2>
               <p className="hint" style={{ margin: "-8px 0 16px" }}>
                 {ev.event_date ? `${formatDate(ev.event_date)} · ` : ""}
-                {list.length}{ev.capacity ? ` / ${ev.capacity}` : ""} çift · kayıt {ev.is_open ? "açık" : "kapalı"}
+                {list.length}{ev.capacity ? ` / ${ev.capacity}` : ""} çift
+                {ev.main_slots ? ` (asil ${ev.main_slots}, yedek ${Math.max(0, list.length - ev.main_slots)})` : ""}
+                {" · "}kayıt {ev.is_open ? "açık" : "kapalı"}
               </p>
-              {ev.capacity && <Occupancy used={list.length} capacity={ev.capacity} />}
+              {ev.capacity && <Occupancy used={list.length} capacity={ev.capacity} mainSlots={ev.main_slots} />}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                 <button className="tab" onClick={() => setOpenId(openId === ev.id ? null : ev.id)}>
                   {openId === ev.id ? "Listeyi gizle" : "Kayıtları gör"}
                 </button>
                 <button className="tab" onClick={() => copyLink(ev)}>Bağlantıyı kopyala</button>
                 <button className="tab" onClick={() => changeCapacity(ev)}>Kontenjan</button>
+                <button className="tab" onClick={() => changeMain(ev)}>Asil / yedek</button>
                 <button className="tab" onClick={() => toggleOpen(ev)}>
                   {ev.is_open ? "Kaydı kapat" : "Kaydı aç"}
                 </button>
@@ -579,11 +599,15 @@ function Registrations() {
                     {list.map((r, i) => {
                       const dup = (counts.get(norm(r.p1_name)) ?? 0) > 1 || (counts.get(norm(r.p2_name)) ?? 0) > 1;
                       return (
-                        <li key={r.id}>
+                        <li
+                          key={r.id}
+                          style={ev.main_slots && i === ev.main_slots ? { borderTop: "4px solid #1d1a24", paddingTop: 12 } : undefined}
+                        >
                           <div className="meta" style={{ flex: 1 }}>
                             <strong>
                               {i + 1}. {r.p1_name} / {r.p2_name}
                             </strong>
+                            {ev.main_slots && i >= ev.main_slots && <span className="badge">Yedek {i - ev.main_slots + 1}</span>}
                             {dup && <span className="badge">Tekrar eden isim, kontrol edin</span>}
                           </div>
                           <button className="btn-del" onClick={() => removeReg(r)}>Sil</button>

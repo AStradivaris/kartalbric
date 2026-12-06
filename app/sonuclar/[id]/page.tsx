@@ -224,7 +224,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         </div>
         <p className="board-info">
           Dağıtıcı: <strong>{SEAT_LONG[board.dealer]}</strong> · Zon: <strong>{VUL_TR[board.vul]}</strong>
-          {mine && <> · Masa {mine.table}{lehman ? "" : `, Tur ${mine.round}`}</>}
+          {mine && <> · Masa {mine.section ?? ""}{mine.table}{lehman ? "" : `, Tur ${mine.round}`}</>}
         </p>
 
         <div className="board-layout">
@@ -474,6 +474,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   // ---- Sıralama görünümü ----
   const group = (dir: Pair["dir"]) => pairs.filter((p) => p.dir === dir).sort((a, b) => a.rank - b.rank);
   // Sıralamadaki isimler: canlıyken bağlantısız (çift ayrıntısı yok), ismi bilinmeyen çift "Çift N"
+  // Çok gruplu turnuva: sıralamada çiftin başladığı yer ("B4 K-G") gösterilir.
+  const grouped = pairs.some((p) => p.section);
   const rankNames = (p: Pair) => {
     const spans = namesOf(p).map((n, k) => <span key={k}>{n}</span>);
     return live ? <span className="live-names">{spans}</span> : <a href={`${base}?cift=${p.id}`}>{spans}</a>;
@@ -558,7 +560,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 <tr>
                   <th>Sıra</th>
                   <th>Oyuncular</th>
-                  <th>Yön</th>
+                  <th>{grouped ? "Yer" : "Yön"}</th>
                   <th className="num">{unit}</th>
                 </tr>
               </thead>
@@ -567,7 +569,10 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                   <tr key={p.id} className={p.rank <= 3 ? `podium p${p.rank}` : undefined}>
                     <td className="rank">{p.rank}</td>
                     <td className="names">{rankNames(p)}</td>
-                    <td className="dir-cell">{p.dir === "NS" ? "K-G" : "D-B"}</td>
+                    <td className="dir-cell">
+                      {grouped && p.section ? `${p.section}${p.table ?? ""} ` : ""}
+                      {p.dir === "NS" ? "K-G" : "D-B"}
+                    </td>
                     <td className="num"><Pct v={p.pct} total /></td>
                   </tr>
                 ))}

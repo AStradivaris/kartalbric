@@ -1173,29 +1173,25 @@ function LivePanel() {
         return;
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const [{ readBws }, { computeLiveRanking }] = await Promise.all([import("@/lib/bws-file"), import("@/lib/live-ranking")]);
+      const [{ readBws }, { computeFieldRanking }] = await Promise.all([import("@/lib/bws-file"), import("@/lib/live-ranking")]);
       const bws = readBws(bytes);
       if (!bws.sections.length) throw new Error("Dosyada bölüm yok. Doğru .bws dosyasını seçtiğinizden emin olun.");
-      let results = 0, pairs = 0;
-      const warnings: string[] = [];
-      const prog: string[] = [];
-      for (const sec of bws.sections) {
-        const r = computeLiveRanking(sec);
-        const p = r.progress;
-        prog.push(`${bws.sections.length > 1 ? `${sec.letter}: ` : ""}raunt ${p.round}/${p.rounds} · ${p.boardsScored}/${p.boardsTotal} board`);
-        results += r.results;
-        pairs += r.pairs.length;
-        warnings.push(...r.warnings);
-        const { error } = await getBrowserSupabase().rpc("publish_live", {
-          p_live_key: `${bws.sessionGuid || file.name}:${sec.letter}`,
-          p_title: bws.sections.length > 1 ? `${job.title} ${sec.letter}` : job.title,
-          p_played_on: job.date,
-          p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs, ...r.progress },
-        });
-        if (error) throw new Error(error.message);
-      }
+      // Birden çok grup (A, B, C ...) tek alan olarak hesaplanır ve tek turnuva olarak yayınlanır:
+      // board'lar tüm gruplarda karşılaştırılır, Magic Contest'in yaptığı gibi.
+      const r = computeFieldRanking(bws.sections);
+      const p = r.progress;
+      const { error } = await getBrowserSupabase().rpc("publish_live", {
+        p_live_key: `${bws.sessionGuid || file.name}:${r.sections.join("")}`,
+        p_title: job.title,
+        p_played_on: job.date,
+        p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs, ...p },
+      });
+      if (error) throw new Error(error.message);
       sentRef.current = { modified: file.lastModified, size: file.size, at: Date.now() };
-      setStatus({ lastSuccess: new Date(), results, pairs, warnings, fileTime: new Date(file.lastModified), progress: prog.join(" · ") });
+      setStatus({
+        lastSuccess: new Date(), results: r.results, pairs: r.pairs.length, warnings: r.warnings, fileTime: new Date(file.lastModified),
+        progress: `${r.sections.length > 1 ? `${r.sections.length} grup · ` : ""}raunt ${p.round}/${p.rounds} · ${p.boardsScored}/${p.boardsTotal} board`,
+      });
     } catch (e) {
       // Skor programı tam o anda dosyaya yazıyorsa okuma başarısız olabilir; bir sonraki turda tekrar denenir.
       const text = e instanceof Error ? e.message : String(e);

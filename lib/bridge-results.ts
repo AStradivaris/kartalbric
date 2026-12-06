@@ -10,6 +10,7 @@ export type Pair = {
   id: number;
   rank: number;
   dir: "NS" | "EW";
+  section?: string; // çok gruplu turnuvada grup harfi ("B"); tek grupta yok
   table: number | null;
   names: string[];
   mp: number;
@@ -34,6 +35,7 @@ export type LehmanPlayer = {
 };
 
 export type BoardResult = {
+  section?: string; // çok gruplu turnuvada grup harfi
   table: number;
   round: number;
   ns: number;
@@ -111,6 +113,12 @@ export function formatName(raw: string): string {
     .join(" ");
 }
 
+/** Çok gruplu turnuvalarda Magic Contest "Section" kolonunu yazar; tek grupta kolon yoktur. */
+function sectionOf(v: string | undefined): { section?: string } {
+  const t = clean(v).toUpperCase();
+  return /^[A-Z]{1,3}$/.test(t) ? { section: t } : {};
+}
+
 /** Skor programının .txt çıktısını okur. */
 export function parseScoreText(text: string): {
   pairs: Pair[];
@@ -147,6 +155,7 @@ export function parseScoreText(text: string): {
         id,
         rank: num(get("Rank")) ?? 0,
         dir: dirRaw.startsWith("E") ? "EW" : "NS",
+        ...sectionOf(get("Section")),
         table: num(get("Table")),
         names: clean(get("Names"))
           .split(/\s+-\s+/)
@@ -161,7 +170,9 @@ export function parseScoreText(text: string): {
       if (board === null) continue;
       const sNS = clean(get("Score_NS"));
       const sEW = clean(get("Score_EW"));
-      const adjusted = /^A/i.test(sNS) ? sNS : /^A/i.test(sEW) ? sEW : null;
+      // Hakem skoru: "A+", "A=", "A-" ya da yüzde ("20%").
+      const adj = /^A|%$/i;
+      const adjusted = adj.test(sNS) ? sNS : adj.test(sEW) ? sEW : null;
       let scoreNS: number | null = null;
       if (!adjusted) {
         if (sNS !== "") scoreNS = Number(sNS);
@@ -169,6 +180,7 @@ export function parseScoreText(text: string): {
       }
       const decl = clean(get("Declarer")).toUpperCase();
       const r: BoardResult = {
+        ...sectionOf(get("Section")),
         table: num(get("Table")) ?? 0,
         round: num(get("Round")) ?? 0,
         ns: num(get("PairId_NS")) ?? 0,

@@ -560,8 +560,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                   <th>Sıra</th>
                   <th>Oyuncular</th>
                   <th>{grouped ? "Yer" : "Yön"}</th>
-                  {live && <th className="num">Board</th>}
                   <th className="num">{unit}</th>
+                  {live && <th className="num">Board</th>}
                 </tr>
               </thead>
               <tbody>
@@ -573,8 +573,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       {grouped && p.section ? `${p.section}${p.table ?? ""} ` : ""}
                       {p.dir === "NS" ? "K-G" : "D-B"}
                     </td>
-                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                     <td className="num"><Pct v={p.pct} total /></td>
+                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -591,8 +591,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 <tr>
                   <th>Sıra</th>
                   <th>Oyuncular</th>
-                  {live && <th className="num">Board</th>}
                   <th className="num">{unit}</th>
+                  {live && <th className="num">Board</th>}
                 </tr>
               </thead>
               <tbody>
@@ -600,8 +600,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                   <tr key={p.id} className={p.rank <= 3 ? `podium p${p.rank}` : undefined}>
                     <td className="rank">{p.rank}</td>
                     <td className="names">{rankNames(p)}</td>
-                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                     <td className="num">{lehman ? <Imp v={p.imp} /> : <Pct v={p.pct} total />}</td>
+                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                   </tr>
                 ))}
               </tbody>

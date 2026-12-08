@@ -71,7 +71,11 @@ export default async function SonuclarPage({ searchParams }: Props) {
 
   return (
     <>
-      <LiveListWatch liveIds={items.filter((t) => t.live).map((t) => t.id)} />
+      <LiveListWatch
+        liveIds={items.filter((t) => t.live).map((t) => t.id)}
+        from={`${y}-${pad(m)}-01`}
+        to={`${y}-${pad(m)}-${pad(daysInMonth)}`}
+      />
       <div className="res-head">
         <p className="eyebrow">Turnuva sonuçları</p>
         <h1>Sonuç takvimi</h1>
@@ -107,7 +111,7 @@ export default async function SonuclarPage({ searchParams }: Props) {
             >
               {d && <span className="cal-day">{d}</span>}
               {list.map((t) => (
-                <a key={t.id} href={`/sonuclar/${t.id}`} className="cal-event" title={t.title} data-live-id={t.live ? t.id : undefined}>
+                <a key={t.id} href={`/sonuclar/${t.id}`} className="cal-event" title={t.title}>
                   {t.title}
                   {t.live && (isLiveNow(t) ? <span className="live-badge">Canlı</span> : <span className="live-badge stale">Geçici</span>)}
                 </a>

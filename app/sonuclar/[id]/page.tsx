@@ -155,7 +155,9 @@ export default async function TournamentPage({ params, searchParams }: Props) {
       <h1>{t.title}</h1>
       <p className="muted">
         {live
-          ? `${pairs.length} çift · ${t.data.live?.results ?? 0} sonuç girildi`
+          ? lehman
+            ? `Lehman · ${pairs.length / 2} masa · ${t.data.live?.results ?? 0} sonuç girildi`
+            : `${pairs.length} çift · ${t.data.live?.results ?? 0} sonuç girildi`
           : lehman
             ? `Lehman · ${t.data.players?.length ?? pairs.length * 2} oyuncu · ${pairs.length / 2} masa · ${boards.length} board`
             : `${pairs.length} çift · ${boards.length} board`}
@@ -165,8 +167,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           {liveNow ? <span className="live-badge">Canlı</span> : <span className="live-badge stale">Geçici</span>}
           <span>
             {liveNow
-              ? `Oyun sürüyor. Geçici sıralama, son güncelleme ${liveTime}. Board sonuçları oyun bitince yayınlanır.`
-              : `Geçici sıralama (son güncelleme ${liveTime}). Resmî sonuç yüklenince bu sayfa güncellenir.`}
+              ? `Oyun sürüyor. Geçici ${lehman ? "sonuç" : "sıralama"}, son güncelleme ${liveTime}. Board sonuçları oyun bitince yayınlanır.`
+              : `Geçici ${lehman ? "sonuç" : "sıralama"} (son güncelleme ${liveTime}). Resmî sonuç yüklenince bu sayfa güncellenir.`}
           </span>
         </p>
       )}
@@ -486,9 +488,11 @@ export default async function TournamentPage({ params, searchParams }: Props) {
       {lehman && (
         <section className="rank-block">
           <h2>Masalar</h2>
-          <p className="muted small" style={{ margin: "-4px 0 12px" }}>
-            Bir masaya dokununca o maçın board board sonuçları açılır.
-          </p>
+          {!live && (
+            <p className="muted small" style={{ margin: "-4px 0 12px" }}>
+              Bir masaya dokununca o maçın board board sonuçları açılır.
+            </p>
+          )}
           <div className="table-wrap">
             <table className="res-table match-table">
               <thead>
@@ -512,36 +516,25 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                     // Kazanan taraf açık yeşil, kaybeden açık kırmızı (berabere: renksiz)
                     const nsCls = nsWin ? "side-win" : ewWin ? "side-lose" : "";
                     const ewCls = ewWin ? "side-win" : nsWin ? "side-lose" : "";
+                    // Canlı (geçici) sonuçta maç ayrıntısı yok: hücreler bağlantı değil.
+                    const cell = (href: string, content: React.ReactNode, cls = "cell-link") =>
+                      live ? <span className={cls}>{content}</span> : <a href={href} className={cls}>{content}</a>;
+                    const names = (p: Pair) => p.names.map((n, k) => <span key={k}>{n}</span>);
                     return (
-                      <tr key={tno} className="row-link">
+                      <tr key={tno} className={live ? undefined : "row-link"}>
                         {/* Satırın her hücresi maçın içine götürür */}
-                        <td className="rank"><a href={matchHref(tno)} className="cell-link">{tno}</a></td>
-                        <td className={`names ${nsCls}`}>
-                          <a href={`${base}?cift=${ns.id}`} className="cell-link pl-links">
-                            {ns.names.map((n, k) => (
-                              <span key={k}>{n}</span>
-                            ))}
-                          </a>
-                        </td>
-                        <td className={`num imp-total ${nsCls}`}>
-                          <a href={`${base}?cift=${ns.id}`} className="cell-link">{fmtImp(ns.impFor ?? 0)}</a>
-                        </td>
-                        <td className={`names ${ewCls}`}>
-                          <a href={`${base}?cift=${ew.id}`} className="cell-link pl-links">
-                            {ew.names.map((n, k) => (
-                              <span key={k}>{n}</span>
-                            ))}
-                          </a>
-                        </td>
-                        <td className={`num imp-total ${ewCls}`}>
-                          <a href={`${base}?cift=${ew.id}`} className="cell-link">{fmtImp(ew.impFor ?? 0)}</a>
-                        </td>
+                        <td className="rank">{cell(matchHref(tno), tno)}</td>
+                        <td className={`names ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, names(ns), "cell-link pl-links")}</td>
+                        <td className={`num imp-total ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, fmtImp(ns.impFor ?? 0))}</td>
+                        <td className={`names ${ewCls}`}>{cell(`${base}?cift=${ew.id}`, names(ew), "cell-link pl-links")}</td>
+                        <td className={`num imp-total ${ewCls}`}>{cell(`${base}?cift=${ew.id}`, fmtImp(ew.impFor ?? 0))}</td>
                       </tr>
                     );
                   })}
               </tbody>
             </table>
           </div>
+          {!live && (
           <a href={lehmanMonth} className="lehman-rank-btn">
             <span>
               <strong>Lehman sıralaması</strong>
@@ -549,6 +542,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             </span>
             <span aria-hidden="true">›</span>
           </a>
+          )}
         </section>
       )}
       {!lehman && t.data.singleWinner && (

@@ -1131,6 +1131,7 @@ function LivePanel() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
   const busyRef = useRef(false);
+  const keyRef = useRef<string | null>(null); // yayınlanan turnuvanın anahtarı (durdurunca silmek için)
   // Son başarılı gönderimde dosyanın değişme zamanı/boyutu: dosya aynıysa yeniden göndermeye gerek yok.
   const sentRef = useRef<{ modified: number; size: number; at: number } | null>(null);
 
@@ -1180,8 +1181,10 @@ function LivePanel() {
       // board'lar tüm gruplarda karşılaştırılır, Magic Contest'in yaptığı gibi.
       const r = computeFieldRanking(bws.sections);
       const p = r.progress;
+      const liveKey = `${bws.sessionGuid || file.name}:${r.sections.join("")}`;
+      keyRef.current = liveKey;
       const { error } = await getBrowserSupabase().rpc("publish_live", {
-        p_live_key: `${bws.sessionGuid || file.name}:${r.sections.join("")}`,
+        p_live_key: liveKey,
         p_title: job.title,
         p_played_on: job.date,
         p_data: { singleWinner: r.singleWinner, finished, results: r.results, pairs: r.pairs, ...p },
@@ -1248,16 +1251,23 @@ function LivePanel() {
   }
 
   async function stop() {
-    if (!confirm("Canlı yayın durdurulsun mu? Sitede son sıralama \"geçici sonuç\" olarak kalır; resmî sonucu yükleyince onun yerine geçer.")) return;
+    if (!confirm("Canlı yayın durdurulsun mu? Geçici sıralama siteden kaldırılır; oyun bitince resmî sonucu her zamanki gibi yükleyin.")) return;
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
-    await publish(true);
+    setMsg("");
+    // Geçici sonuç siteden silinir (resmî sonuç yüklenmişse ona dokunulmaz).
+    if (keyRef.current) {
+      const { error } = await getBrowserSupabase().rpc("stop_live", { p_live_key: keyRef.current });
+      if (error) {
+        setMsg(`Yayın durdu ama geçici sonuç siteden kaldırılamadı: ${error.message}`);
+      }
+    }
     jobRef.current = null;
     await clearJob();
     await wakeRef.current?.release().catch(() => {});
     wakeRef.current = null;
     setRunning(false);
-    setMsg("Yayın durduruldu.");
+    setMsg((m) => m || "Yayın durduruldu; geçici sonuç siteden kaldırıldı.");
   }
 
   async function discardPaused() {
@@ -1274,8 +1284,8 @@ function LivePanel() {
         Turnuva sırasında geçici sıralamayı sitede yayınlar; takvimde turnuvanın yanında &quot;Canlı&quot; yazar.
         Bu sayfayı <strong>kulüpteki bilgisayarda</strong> (Chrome ya da Edge) açın, skor programının .bws dosyasını seçin
         ve turnuva bitene kadar açık bırakın. Her yeni skordan sonra sıralama birkaç saniye içinde güncellenir; board sonuçları oyun bitene kadar
-        yayınlanmaz. Oyun bitince yayını durdurun ve her zamanki gibi sonuç dosyasını yükleyin: resmî sonuç canlı
-        sonucun yerine geçer.
+        yayınlanmaz. Oyun bitince yayını durdurun (geçici sıralama siteden kalkar) ve her zamanki gibi sonuç dosyasını
+        yükleyin.
       </p>
 
       {!supported && (

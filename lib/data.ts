@@ -245,6 +245,7 @@ export async function getLehmanTournaments(): Promise<import("./lehman-stats").L
     .from("tournaments")
     .select("id,title,played_on,data")
     .eq("data->>kind", "lehman")
+    .eq("live", false) // canlı (geçici) Lehman sonuçları istatistiklere girmez
     .order("played_on", { ascending: true })
     .order("created_at", { ascending: true });
   // Lehman puanları kulübün kendi formülüyle yeniden hesaplanır (lib/lehman-stats.ts)

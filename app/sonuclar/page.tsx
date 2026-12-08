@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import LiveListWatch from "./LiveListWatch";
 import { getLatestTournamentDate, getSettings, getTournamentsBetween, isLiveNow, type TournamentListItem } from "@/lib/data";
 
-export const revalidate = 60;
+// Önbellek yok: takvim canlı yayının başlayıp bittiğini hemen göstermeli (LiveListWatch yeniler).
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Sonuç takvimi",

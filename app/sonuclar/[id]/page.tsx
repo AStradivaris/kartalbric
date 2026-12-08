@@ -17,7 +17,8 @@ import {
 } from "@/lib/bridge-results";
 
 // Canlı sonuçta sıralama birkaç saniyede bir değişebilir; veri en fazla 15 saniye önbellekte kalır.
-export const revalidate = 15;
+// Önbellek yok: canlı sonuçta yeni skorlar LiveWatch yenileyince hemen görünmeli.
+export const revalidate = 0;
 
 type Props = {
   params: Promise<{ id: string }>;

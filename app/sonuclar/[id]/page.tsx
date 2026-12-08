@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { formatDate, getTournamentDetail, isLiveNow } from "@/lib/data";
 import SolverFrame from "./SolverFrame";
 import BoardSelect from "./BoardSelect";
-import LiveRefresh from "./LiveRefresh";
+import LiveWatch from "./LiveWatch";
 import {
   bridgeSolverUrl,
   fmtNum,
@@ -173,7 +173,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         </p>
       )}
       {live && t.data.live?.rounds ? <LiveProgressView p={t.data.live} /> : null}
-      {liveNow && <LiveRefresh />}
+      {live && <LiveWatch id={t.id} updatedAt={t.live_updated_at ?? ""} />}
       <div className="view-tabs">
         <a href={base} className={!board && !pair ? "on" : undefined}>{lehman ? "Masalar" : "Sıralama"}</a>
         {!live && boards.length > 0 && (

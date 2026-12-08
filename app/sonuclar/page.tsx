@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LiveListWatch from "./LiveListWatch";
 import { getLatestTournamentDate, getSettings, getTournamentsBetween, isLiveNow, type TournamentListItem } from "@/lib/data";
 
 export const revalidate = 60;
@@ -69,6 +70,7 @@ export default async function SonuclarPage({ searchParams }: Props) {
 
   return (
     <>
+      <LiveListWatch liveIds={items.filter((t) => t.live).map((t) => t.id)} />
       <div className="res-head">
         <p className="eyebrow">Turnuva sonuçları</p>
         <h1>Sonuç takvimi</h1>
@@ -104,7 +106,7 @@ export default async function SonuclarPage({ searchParams }: Props) {
             >
               {d && <span className="cal-day">{d}</span>}
               {list.map((t) => (
-                <a key={t.id} href={`/sonuclar/${t.id}`} className="cal-event" title={t.title}>
+                <a key={t.id} href={`/sonuclar/${t.id}`} className="cal-event" title={t.title} data-live-id={t.live ? t.id : undefined}>
                   {t.title}
                   {t.live && (isLiveNow(t) ? <span className="live-badge">Canlı</span> : <span className="live-badge stale">Geçici</span>)}
                 </a>

@@ -30,7 +30,7 @@ export type BwsSection = {
 
 export type LivePair = {
   id: number; rank: number; dir: "NS" | "EW"; section: string; table: number | null;
-  mp: number; top: number; pct: number; boards: number; numbers: string[];
+  mp: number; top: number; pct: number; boards: number; planned: number; numbers: string[];
 };
 
 /** Oyunun ilerleyişi: hangi rauntta olunduğu ve kaç board'un skora yansıdığı. */
@@ -242,6 +242,17 @@ export function computeFieldRanking(sections: BwsSection[]): LiveRanking {
       .filter((n) => n.length > 0);
   };
 
+  // Çiftin oynayacağı board sayısı: hareketteki raundlarının board aralıkları (oturan raunt hariç).
+  const planned = new Map<string, number>();
+  sections.forEach((sec) => {
+    for (const r of sec.rounds) {
+      if (r.ns <= 0 || r.ew <= 0) continue;
+      const n = Math.max(0, (r.high ?? 0) - (r.low ?? 0) + 1);
+      planned.set(`NS|${r.ns}`, (planned.get(`NS|${r.ns}`) ?? 0) + n);
+      planned.set(`EW|${r.ew}`, (planned.get(`EW|${r.ew}`) ?? 0) + n);
+    }
+  });
+
   const single = sections.every((s) => s.winners === 1);
   const list = [...totals.values()].map((t) => ({ ...t, pct: t.top > 0 ? (100 * t.mp) / t.top : 50 }));
   const groups = single ? [list] : (["NS", "EW"] as const).map((d) => list.filter((p) => p.dir === d));
@@ -255,7 +266,8 @@ export function computeFieldRanking(sections: BwsSection[]): LiveRanking {
       const at = start(p.pair, p.dir);
       pairs.push({
         id: p.pair, rank, dir: p.dir, section: at ? sections[at.si].letter : "", table: at?.table ?? null,
-        mp: Math.round(p.mp * 10) / 10, top: p.top, pct: round2(p.pct), boards: p.boards, numbers: numbersOf(p.pair, p.dir, at),
+        mp: Math.round(p.mp * 10) / 10, top: p.top, pct: round2(p.pct), boards: p.boards,
+        planned: planned.get(`${p.dir}|${p.pair}`) ?? 0, numbers: numbersOf(p.pair, p.dir, at),
       });
     });
   }

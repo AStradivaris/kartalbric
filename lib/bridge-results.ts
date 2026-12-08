@@ -16,6 +16,7 @@ export type Pair = {
   mp: number;
   pct: number;
   boards: number;
+  planned?: number; // canlı sonuç: çiftin oynayacağı board sayısı (girilen / oynanacak)
   imp?: number; // Lehman: masadaki net IMP (K-G için artı, D-B için kendi açısından)
   impFor?: number; // Lehman: masada alınan IMP
   impAgainst?: number; // Lehman: masada verilen IMP

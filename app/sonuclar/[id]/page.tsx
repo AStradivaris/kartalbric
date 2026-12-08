@@ -135,6 +135,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const pairById = new Map(pairs.map((p) => [p.id, p]));
   const pairName = (pid: number) => pairById.get(pid)?.names.join(" - ") ?? `Çift ${pid}`;
   const base = `/sonuclar/${t.id}`;
+  // Canlı sonuçta çiftin girilen / oynayacağı board sayısı ("15/27"); oynanacak sayı yoksa yalnızca girilen.
+  const liveBoards = (p: Pair) => (p.planned ? `${p.boards}/${p.planned}` : `${p.boards}`);
 
   const boardNo = Number(sp.board);
   const board = live ? undefined : boards.find((b) => b.no === boardNo);
@@ -499,6 +501,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
               <thead>
                 <tr>
                   <th>Masa</th>
+                  {live && <th className="num">Board</th>}
                   <th>Kuzey - Güney</th>
                   <th className="num">IMP</th>
                   <th>Doğu - Batı</th>
@@ -525,6 +528,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       <tr key={tno} className={live ? undefined : "row-link"}>
                         {/* Satırın her hücresi maçın içine götürür */}
                         <td className="rank">{cell(matchHref(tno), tno)}</td>
+                        {live && <td className="num live-boards-cell">{liveBoards(ns)}</td>}
                         <td className={`names ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, names(ns), "cell-link pl-links")}</td>
                         <td className={`num imp-total ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, fmtImp(ns.impFor ?? 0))}</td>
                         <td className={`names ${ewCls}`}>{cell(`${base}?cift=${ew.id}`, names(ew), "cell-link pl-links")}</td>
@@ -556,6 +560,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                   <th>Sıra</th>
                   <th>Oyuncular</th>
                   <th>{grouped ? "Yer" : "Yön"}</th>
+                  {live && <th className="num">Board</th>}
                   <th className="num">{unit}</th>
                 </tr>
               </thead>
@@ -568,6 +573,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       {grouped && p.section ? `${p.section}${p.table ?? ""} ` : ""}
                       {p.dir === "NS" ? "K-G" : "D-B"}
                     </td>
+                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                     <td className="num"><Pct v={p.pct} total /></td>
                   </tr>
                 ))}
@@ -585,6 +591,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 <tr>
                   <th>Sıra</th>
                   <th>Oyuncular</th>
+                  {live && <th className="num">Board</th>}
                   <th className="num">{unit}</th>
                 </tr>
               </thead>
@@ -593,6 +600,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                   <tr key={p.id} className={p.rank <= 3 ? `podium p${p.rank}` : undefined}>
                     <td className="rank">{p.rank}</td>
                     <td className="names">{rankNames(p)}</td>
+                    {live && <td className="num live-boards-cell">{liveBoards(p)}</td>}
                     <td className="num">{lehman ? <Imp v={p.imp} /> : <Pct v={p.pct} total />}</td>
                   </tr>
                 ))}
@@ -609,10 +617,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 function LiveProgressView({ p }: { p: NonNullable<TournamentData["live"]> }) {
   const rounds = p.rounds ?? 0;
   const round = Math.min(p.round ?? 0, rounds);
-  const total = p.boardsTotal ?? 0;
-  const scored = Math.min(p.boardsScored ?? 0, total);
-  const complete = Math.min(p.boardsComplete ?? 0, scored);
-  const pct = (n: number) => (total > 0 ? `${(100 * n) / total}%` : "0%");
+  // Board ilerlemesi çift başına sıralamada gösterilir ("15/27"); burada yalnızca raunt.
   return (
     <div className="live-prog">
       <div className="live-prog-tile">
@@ -626,21 +631,6 @@ function LiveProgressView({ p }: { p: NonNullable<TournamentData["live"]> }) {
           ))}
         </div>
       </div>
-      {total > 0 && (
-        <div className="live-prog-tile">
-          <span className="live-prog-label">Skora yansıyan board</span>
-          <span className="live-prog-value">
-            <strong>{scored}</strong> / {total}
-          </span>
-          <div className="live-boards" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={scored}>
-            <span className="scored" style={{ width: pct(scored) }} />
-            <span className="complete" style={{ width: pct(complete) }} />
-          </div>
-          <span className="live-prog-note">
-            {complete === total ? "Tüm board'lar bütün masalarda oynandı" : `${complete} board tüm masalarda oynandı`}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

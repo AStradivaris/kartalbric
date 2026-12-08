@@ -496,3 +496,6 @@
 .live-ended-box h2 { margin: 0 0 8px; font-size: 1.35rem; }
 .live-ended-box p { margin: 0 0 20px; color: #5b5666; }
 .live-ended-btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: #1f2a44; color: #fff; text-decoration: none; font-weight: 600; }
+
+/* Canlı sıralamada girilen / oynanacak board (15/27) */
+.live-boards-cell { color: #6b6578; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -52,7 +52,14 @@ export type BoardResult = {
   pctEW: number;
   impNS?: number; // Lehman / IMP turnuvaları
   impEW?: number;
+  lead?: string; // atak kartı: renk + kart, "H10", "SA" (girilmediyse yok)
 };
+
+/** "HT", "h10", "SA" -> "H10", "SA"; atak kartı değilse undefined. */
+export function normalizeLead(raw: string | undefined): string | undefined {
+  const m = /^([SHDC])(10|T|[2-9AKQJ])$/.exec((raw ?? "").replace(/\s+/g, "").toUpperCase());
+  return m ? `${m[1]}${m[2] === "T" ? "10" : m[2]}` : undefined;
+}
 
 // Her el 4 renk: [♠, ♥, ♦, ♣], kartlar "AKQJT98..." biçiminde
 export type Hand = [string, string, string, string];
@@ -196,6 +203,8 @@ export function parseScoreText(text: string): {
         pctNS: num(get("Percentage_NS")) ?? 0,
         pctEW: num(get("Percentage_EW")) ?? 0,
       };
+      const lead = normalizeLead(get("Lead"));
+      if (lead) r.lead = lead;
       if (!results.has(board)) results.set(board, []);
       results.get(board)!.push(r);
     }
@@ -304,6 +313,8 @@ export function parseLehmanXml(text: string): {
         impNS: imp,
         impEW: -imp,
       };
+      const lead = normalizeLead(xmlText(bb, "lead"));
+      if (lead) r.lead = lead;
       const b = Number(bno);
       if (!results.has(b)) results.set(b, []);
       results.get(b)!.push(r);

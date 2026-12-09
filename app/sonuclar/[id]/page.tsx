@@ -68,6 +68,18 @@ function Contract({ r }: { r: BoardResult }) {
   );
 }
 
+// Atak kartı: "H10" -> ♥10 (kırmızı renkler kırmızı)
+function Lead({ r }: { r: BoardResult }) {
+  if (!r.lead) return null;
+  const s = STRAIN[r.lead[0]];
+  return (
+    <span className="contract lead">
+      <span className={s?.red ? "red" : undefined}>{s?.sym ?? r.lead[0]}</span>
+      {r.lead.slice(1)}
+    </span>
+  );
+}
+
 // Sonuç sütunu: "=", "+1", "-2" (pas ve ayarlı skorda boş)
 const resultText = (r: BoardResult) =>
   r.contract === "Pass" || r.adjusted ? "" : tricksText(r.contract, r.tricks) || String(r.tricks ?? "");
@@ -121,6 +133,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
   const { pairs, boards } = t.data;
   const lehman = t.data.kind === "lehman";
+  // Atak kartı girilen turnuvalarda board tablolarına "Atak" sütunu eklenir.
+  const hasLead = boards.some((b) => b.results.some((r) => !!r.lead));
   // Canlı (geçici) sonuçta yalnızca sıralama var: board ve çift ayrıntısı oyun bitene kadar gösterilmez.
   const live = t.live === true;
   const liveNow = live && isLiveNow({ ...t, live_finished: t.data.live?.finished === true });
@@ -243,6 +257,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                     <th rowSpan={2}>Kont.</th>
                     <th rowSpan={2}>Oyn.</th>
                     <th rowSpan={2}>Sonuç</th>
+                    {hasLead && <th rowSpan={2}>Atak</th>}
                     <th colSpan={2} className="grp">Skor</th>
                     <th colSpan={2} className="grp">{unit}</th>
                   </tr>
@@ -270,6 +285,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       <td><Contract r={r} /></td>
                       <td>{r.declarer ? SEAT_TR[r.declarer] : ""}</td>
                       <td><Res r={r} /></td>
+                      {hasLead && <td><Lead r={r} /></td>}
                       <td className="num">{score(r.scoreNS, "NS")}</td>
                       <td className="num">{score(r.scoreNS, "EW")}</td>
                       <td className="num">{sideScore(r, "NS")}</td>
@@ -305,6 +321,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       ))}
                       <td className="m-contract">
                         <Contract r={r} /> {r.declarer ? SEAT_TR[r.declarer] : ""} <Res r={r} />
+                        {r.lead && <span className="m-lead">atak <Lead r={r} /></span>}
                       </td>
                       <td className="num">{r.scoreNS === null ? "" : r.scoreNS > 0 ? `+${r.scoreNS}` : r.scoreNS}</td>
                       <td className="num m-pct">
@@ -370,6 +387,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 <th>Kontrat</th>
                 <th>Oyn.</th>
                 <th>Sonuç</th>
+                {hasLead && <th>Atak</th>}
                 <th className="num">Skor</th>
                 <th className="num">IMP {mySide === "NS" ? "K-G" : "D-B"}</th>
               </tr>
@@ -384,6 +402,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                     <td><a href={href} className="plain"><Contract r={r} /></a></td>
                     <td>{r.declarer ? SEAT_TR[r.declarer] : ""}</td>
                     <td><Res r={r} /></td>
+                    {hasLead && <td><Lead r={r} /></td>}
                     <td className="num">{sc === null ? "" : sc > 0 ? `+${sc}` : sc}</td>
                     <td className="num"><Imp v={mySide === "NS" ? r.impNS : r.impEW} /></td>
                   </tr>
@@ -438,6 +457,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 <th>Kont.</th>
                 <th>Oyn.</th>
                 <th>Sonuç</th>
+                {hasLead && <th>Atak</th>}
                 <th className="num">Skor</th>
                 <th className="num">{unit}</th>
               </tr>
@@ -463,6 +483,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                     </td>
                     <td>{r.declarer ? SEAT_TR[r.declarer] : ""}</td>
                     <td><Res r={r} /></td>
+                    {hasLead && <td><Lead r={r} /></td>}
                     <td className="num">{sc}</td>
                     <td className="num">{sideScore(r, ns ? "NS" : "EW")}</td>
                   </tr>

@@ -286,6 +286,7 @@
 .traveller-m .tr-names a { font-size: 10.5px; }
 .traveller-m .tr-names span { overflow: hidden; text-overflow: ellipsis; }
 .m-contract { white-space: nowrap; }
+.m-lead { display: block; font-size: 0.85em; color: var(--muted); }
 .m-res { font-weight: 700; }
 .m-pct { white-space: normal !important; }
 .m-pct .pct { display: block; margin-left: auto; width: max-content; padding: 1px 4px; font-size: 11px; }

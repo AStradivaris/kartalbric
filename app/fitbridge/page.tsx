@@ -23,31 +23,26 @@ export const metadata: Metadata = {
 
 const FEATURES = [
   {
-    img: "seri",
     kicker: "El gönder",
     title: "Hangi elleri çalışacağınızı sen seç",
     text: "Ortağını ve el sayısını seç, ortaklık puanını belirle. Örneğin en az 25 HCP'lik ellerle oyun ihalelerini çalışın. Ortağına anında bildirim gider.",
   },
   {
-    img: "sistem",
     kicker: "Sistemini yaz",
     title: "Deklere sisteminizi adım adım kurun",
-    text: "Açılışları ve cevapları ağaç şeklinde yaz: 1NT, Stayman, transferler, davetler… Hazır olunca tek dokunuşla PDF çıktısını al. Sayfalarca sisteminiz varsa elle yazmanıza gerek yok, biz aktaralım.",
+    text: "Açılışları ve cevapları ağaç şeklinde yaz: 1NT, Stayman, transferler, davetler… Hazır olunca tek dokunuşla PDF çıktısını al.",
   },
   {
-    img: "paylasim",
     kicker: "Birlikte düzenle",
     title: "Sistemi ortağınla paylaş",
-    text: "Sadece görüntüleme, tam erişim ya da kendi kopyası: ortağına hangi yetkiyi vereceğini sen seç. Tam erişimde sistemi birlikte düzenlersiniz.",
+    text: "Sadece görüntüleme, tam erişim ya da kendi kopyası: hangi yetkiyi vereceğini sen seç. Tam erişimde sistemi birlikte düzenlersiniz.",
   },
   {
-    img: "alert",
     kicker: "Deklerede yanında",
     title: "Her deklerenin anlamı ekranda",
-    text: "Deklarasyon sırasında sisteminizi seçin. Deklereni seçtiğin anda anlamı, ortağının deklaresinin anlamı da karşında görünür. Pratik yaptıkça ezberle.",
+    text: "Seriye başlarken sisteminizi seçin. Deklereni seçtiğin anda anlamı, ortağının deklaresinin anlamı da karşında görünür.",
   },
   {
-    img: "analiz",
     kicker: "Birlikte incele",
     title: "Dört el ve tüm deklareler bir arada",
     text: "Deklarasyon bitince dört eli, puanları ve kimin ne dediğini birlikte görün. Favorilere ekleyip sonra tekrar çalışın.",
@@ -74,18 +69,26 @@ const NEWS = [
   },
   {
     icon: "🔑",
-    title: "Google ile giriş",
-    text: "Şifre hatırlamaya gerek yok: Google hesabınla tek dokunuşla giriş yap.",
+    title: "Google ve Apple ile giriş",
+    text: "Şifre hatırlamaya gerek yok: Google ya da Apple hesabınla tek dokunuşla giriş yap.",
     href: "",
     link: "",
   },
 ];
 
-const POSTERS = [
-  { img: "afis-sorular", title: "Burada ne dersin?", w: 1200, h: 1141 },
-  { img: "afis-sistem", title: "Sistemini yaz", w: 1200, h: 1219 },
-  { img: "afis-ortak", title: "Partnerinle deklarasyon çalış", w: 1200, h: 1298 },
-];
+const POSTERS = {
+  sorular: { src: "/fitbridge/afis-sorular.jpg", alt: "FitBridge afişi: Burada ne dersin? Deklarasyon sorusu ve topluluğun cevap yüzdeleri", w: 1200, h: 1141 },
+  sistem: { src: "/fitbridge/afis-sistem.jpg", alt: "FitBridge afişi: Sistemini yaz. Sistem yazma, sistem seçme ve el analizi ekranları", w: 1200, h: 1219 },
+  ortak: { src: "/fitbridge/afis-ortak.jpg", alt: "FitBridge afişi: Partnerinle deklarasyon çalış. Öğle arası ve akşam deklarasyon ekranları", w: 1200, h: 1298 },
+};
+
+function Poster({ p }: { p: (typeof POSTERS)[keyof typeof POSTERS] }) {
+  return (
+    <a className="fbp-poster" href={p.src} target="_blank" rel="noopener noreferrer">
+      <img src={p.src} alt={p.alt} width={p.w} height={p.h} loading="lazy" />
+    </a>
+  );
+}
 
 function PlayIcon() {
   return (
@@ -173,13 +176,10 @@ export default function FitBridgePage() {
             Bilgisayarda web sürümünü kullanabilirsin.
           </p>
         </div>
-        <div className="fbp-hero-phones" aria-hidden="true">
-          <div className="fbp-phone back">
-            <img src="/fitbridge/deklere-ortak.jpg" alt="" width={470} height={920} />
-          </div>
-          <div className="fbp-phone front">
-            <img src="/fitbridge/alert.jpg" alt="" width={470} height={920} />
-          </div>
+        <div className="fbp-hero-posters" aria-hidden="true">
+          <img className="p1" src={POSTERS.sorular.src} alt="" width={POSTERS.sorular.w} height={POSTERS.sorular.h} />
+          <img className="p3" src={POSTERS.sistem.src} alt="" width={POSTERS.sistem.w} height={POSTERS.sistem.h} />
+          <img className="p2" src={POSTERS.ortak.src} alt="" width={POSTERS.ortak.w} height={POSTERS.ortak.h} />
         </div>
       </section>
 
@@ -247,43 +247,30 @@ export default function FitBridgePage() {
       </section>
 
       {/* Asenkron */}
-      <section className="fbp-section fbp-async">
-        <div className="fbp-async-text">
-          <span className="fbp-kicker">Asıl fark</span>
-          <h2>Herkes aynı anda müsait olamaz.</h2>
-          <p>
-            Sen öğle arasında deklereni verirsin, ortağın akşam müsait olunca cevaplar. Aynı anda çevrimiçi
-            olmanız gerekmez: <b>FitBridge&apos;de eller sizi bekler.</b>
-          </p>
-        </div>
-        <div className="fbp-async-phones">
-          <figure className="fbp-clockphone day">
-            <figcaption>
-              <span aria-hidden="true">☀</span> 13:00 <small>öğle arası</small>
-            </figcaption>
-            <div className="fbp-phone">
-              <img src="/fitbridge/deklere-sen.jpg" alt="Senin ekranın: elini görüp ilk deklereyi veriyorsun" width={470} height={920} loading="lazy" />
-            </div>
-          </figure>
-          <figure className="fbp-clockphone night">
-            <figcaption>
-              <span aria-hidden="true">☾</span> 20:30 <small>akşam</small>
-            </figcaption>
-            <div className="fbp-phone">
-              <img src="/fitbridge/deklere-ortak.jpg" alt="Ortağının ekranı: akşam uygulamayı açıp cevap veriyor" width={470} height={920} loading="lazy" />
-            </div>
-          </figure>
+      <section className="fbp-section">
+        <div className="fbp-split">
+          <div className="fbp-split-text">
+            <span className="fbp-kicker">Asıl fark</span>
+            <h2>Herkes aynı anda müsait olamaz.</h2>
+            <p>
+              Sen öğle arasında deklereni verirsin, ortağın akşam müsait olunca cevaplar. Aynı anda çevrimiçi
+              olmanız gerekmez: <b>FitBridge&apos;de eller sizi bekler.</b>
+            </p>
+          </div>
+          <div className="fbp-split-media">
+            <Poster p={POSTERS.ortak} />
+          </div>
         </div>
       </section>
 
       {/* Deklarasyon soruları */}
-      <section className="fbp-section fbp-q" id="sorular">
-        <div className="fbp-q-in">
-          <div className="fbp-q-text">
+      <section className="fbp-section fbp-tint" id="sorular">
+        <div className="fbp-split flip">
+          <div className="fbp-split-text">
             <span className="fbp-kicker">Yeni · Deklarasyon soruları</span>
-            <h2>Burada ne dersin?</h2>
+            <h2>Takıldığın eli topluluğa sor</h2>
             <p>
-              Takıldığın eli ve deklarasyonu gir, topluluğa sor. Briççiler kendi bidlerini seçer;{" "}
+              Eli ve deklarasyonu gir, &quot;burada ne dersin?&quot; diye sor. Briççiler kendi bidlerini seçer;{" "}
               <b>hangi bidin kaç kişi tarafından seçildiğini ve yorumları</b> birlikte görürsünüz.
             </p>
             <ul className="fbp-checks">
@@ -292,38 +279,32 @@ export default function FitBridgePage() {
               <li>Yorumlarla tartış, başkalarının sorularına sen de cevap ver.</li>
             </ul>
           </div>
-          <picture className="fbp-q-media">
-            <source media="(max-width: 720px)" srcSet="/fitbridge/soru-kart-mobil.jpg" width={700} height={1464} />
-            <img
-              src="/fitbridge/soru-kart.jpg"
-              alt="Örnek deklarasyon sorusu: Güney'in eli, deklarasyon ve topluluğun cevap yüzdeleri"
-              width={1100}
-              height={573}
-              loading="lazy"
-            />
-          </picture>
+          <div className="fbp-split-media">
+            <Poster p={POSTERS.sorular} />
+          </div>
         </div>
       </section>
 
       {/* Özellikler */}
-      <section className="fbp-section fbp-features">
-        {FEATURES.map((f, i) => (
-          <article key={f.img} className={`fbp-feature${i % 2 ? " flip" : ""}`}>
-            <div className="fbp-feature-media">
-              <div className="fbp-phone">
-                <img src={`/fitbridge/${f.img}.jpg`} alt={f.title} width={470} height={920} loading="lazy" />
-              </div>
-              {f.img === "alert" && (
-                <img className="fbp-callout" src="/fitbridge/alert-kutu.jpg" alt="" width={900} height={170} loading="lazy" />
-              )}
-            </div>
-            <div className="fbp-feature-text">
-              <span className="fbp-kicker">{f.kicker}</span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </div>
-          </article>
-        ))}
+      <section className="fbp-section">
+        <div className="fbp-split">
+          <div className="fbp-split-text">
+            <span className="fbp-kicker">Sistem ve çalışma</span>
+            <h2>Sistemini yaz, ortağınla çalış</h2>
+            <ul className="fbp-flist">
+              {FEATURES.map((f) => (
+                <li key={f.kicker}>
+                  <span className="fbp-kicker">{f.kicker}</span>
+                  <h3>{f.title}</h3>
+                  <p>{f.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="fbp-split-media">
+            <Poster p={POSTERS.sistem} />
+          </div>
+        </div>
       </section>
 
       {/* Sistem aktarma */}
@@ -370,21 +351,6 @@ export default function FitBridgePage() {
               <li className="in"><b className="c">2♣</b> Stayman</li>
             </ul>
           </div>
-        </div>
-      </section>
-
-      {/* Afişler */}
-      <section className="fbp-section fbp-posters" id="afisler">
-        <span className="fbp-kicker">Afişler</span>
-        <h2>Kulübünde paylaş</h2>
-        <p className="fbp-sub">Görsele dokun, büyük halini aç; WhatsApp grubuna atabilir, panoya asabilirsin.</p>
-        <div className="fbp-poster-grid">
-          {POSTERS.map((p) => (
-            <a key={p.img} className="fbp-poster" href={`/fitbridge/${p.img}.jpg`} target="_blank" rel="noopener noreferrer">
-              <img src={`/fitbridge/${p.img}.jpg`} alt={`FitBridge afişi: ${p.title}`} width={p.w} height={p.h} loading="lazy" />
-              <span>{p.title}</span>
-            </a>
-          ))}
         </div>
       </section>
 

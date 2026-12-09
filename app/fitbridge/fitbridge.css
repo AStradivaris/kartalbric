@@ -227,33 +227,10 @@
 .fbp-tree b { min-width: 46px; text-align: center; padding: 4px 8px; border-radius: 8px; color: #fff; font-size: 14px; }
 .fbp-tree b.c { background: #3f7d3a; } .fbp-tree b.d { background: #d9822b; } .fbp-tree b.h { background: #d24b4b; } .fbp-tree b.n { background: #2b5687; }
 
-/* iPhone bildirimleri */
-.fbp-iphone { max-width: 1180px; margin: 0 auto; text-align: center; }
-.fbp-iphone-head h2 { margin-top: 12px; }
-.fbp-iphone-head .fbp-sub { max-width: 640px; margin-left: auto; margin-right: auto; }
-.fbp-isteps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; counter-reset: i; text-align: left; }
-.fbp-isteps li {
-  counter-increment: i; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 24px 18px 22px; border-radius: 20px;
-  background: #fff; border: 1px solid var(--fb-line);
-}
-.fbp-isteps li::before {
-  content: counter(i); display: inline-flex; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center;
-  background: var(--fb-red); color: #fff; font-weight: 800; font-size: 16px; margin-bottom: 6px;
-}
-.fbp-isteps b { font-size: 17px; }
-.fbp-isteps span { font-size: 15px; line-height: 1.5; color: var(--fb-muted); }
-.fbp-iphone-note { max-width: 760px; margin: 26px auto 0; font-size: 16px; line-height: 1.55; color: var(--fb-muted); }
-.fbp-iphone-note b { color: var(--fb-ink); }
 .fbp-cta.center { justify-content: center; }
 .fbp-btn.navy { background: var(--fb-navy); color: #fff; }
 .fbp .fbp-btn.navy:hover { color: #fff; transform: translateY(-2px); }
 
-@media (max-width: 1000px) {
-  .fbp-isteps { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
-  .fbp-isteps li { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; padding: 16px 18px; }
-  .fbp-isteps li::before { margin-bottom: 0; }
-  .fbp-isteps span { flex-basis: 100%; padding-left: 48px; margin-top: -4px; }
-}
 @media (max-width: 720px) {
   .fbp-new { font-size: 14px; margin-top: 16px; }
   .fbp-new-long { display: none; }

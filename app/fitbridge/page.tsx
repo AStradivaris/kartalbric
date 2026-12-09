@@ -73,20 +73,12 @@ const NEWS = [
     link: "Nasıl?",
   },
   {
-    icon: "🔔",
-    title: "iPhone'da bildirimler",
-    text: "Web sürümünü ana ekrana ekleyin, ortağınız seri başlattığında bildirim telefonunuza gelsin.",
-    href: "#iphone",
-    link: "Adımlar",
+    icon: "📱",
+    title: "iPhone uygulaması",
+    text: "FitBridge artık App Store'da. İndirin, ortağınız seri başlattığında bildirim telefonunuza gelsin.",
+    href: FITBRIDGE_APPSTORE_URL,
+    link: "App Store",
   },
-];
-
-const IPHONE_STEPS = [
-  { b: "Safari'den aç", s: "fitbridge.kartalbric.com adresine Safari ile girin." },
-  { b: "Paylaş'a dokun", s: "Alttaki yukarı oklu kare simgesi. Göremezseniz önce ••• menüsüne dokunun." },
-  { b: "Ana Ekrana Ekle", s: "Listeden “Ana Ekrana Ekle”yi seçip Ekle'ye dokunun." },
-  { b: "Simgeden giriş yap", s: "Ana ekranda beliren FitBridge simgesiyle uygulamayı açıp giriş yapın." },
-  { b: "Bildirimlere izin ver", s: "İzin sorulunca “İzin Ver”e dokunun. Hepsi bu kadar." },
 ];
 
 function PlayIcon() {
@@ -158,7 +150,7 @@ export default function FitBridgePage() {
           <img className="fbp-tile" src="/fitbridge/tile.png" alt="FitBridge logosu" width={120} height={120} />
           <a className="fbp-new" href="#yenilikler">
             <span className="fbp-new-tag">YENİ</span>
-            <span className="fbp-new-long">Daha hızlı uygulama, iPhone&apos;da bildirimler</span>
+            <span className="fbp-new-long">Daha hızlı uygulama, artık App Store&apos;da</span>
             <span className="fbp-new-short">Kasım güncellemesi geldi</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
@@ -235,7 +227,11 @@ export default function FitBridgePage() {
               <h3>{n.title}</h3>
               <p>{n.text}</p>
               {n.href && (
-                <a className="fbp-news-link" href={n.href}>
+                <a
+                  className="fbp-news-link"
+                  href={n.href}
+                  {...(n.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
                   {n.link} →
                 </a>
               )}
@@ -339,35 +335,6 @@ export default function FitBridgePage() {
               <li className="in"><b className="c">2♣</b> Stayman</li>
             </ul>
           </div>
-        </div>
-      </section>
-
-      {/* iPhone bildirimleri */}
-      <section className="fbp-section fbp-iphone" id="iphone">
-        <div className="fbp-iphone-head">
-          <span className="fbp-kicker">iPhone kullanıcıları</span>
-          <h2>Bildirimleri bir kez açın, sıra size gelince haber alın</h2>
-          <p className="fbp-sub">
-            Web sürümünü ana ekrana ekleyince FitBridge uygulama gibi açılır ve bildirim gönderebilir.
-          </p>
-        </div>
-        <ol className="fbp-isteps">
-          {IPHONE_STEPS.map((st) => (
-            <li key={st.b}>
-              <b>{st.b}</b>
-              <span>{st.s}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="fbp-iphone-note">
-          <b>Önemli:</b> Uygulamaya hep ana ekrandaki simgeden girin; bildirimler Safari sekmesinden değil oradan çalışır.
-          iOS 16.4 veya daha yeni bir sürüm gerekir.
-        </p>
-        <div className="fbp-cta center">
-          <a className="fbp-btn navy" href={FITBRIDGE_WEB_URL} target="_blank" rel="noopener noreferrer">
-            <GlobeIcon />
-            fitbridge.kartalbric.com
-          </a>
         </div>
       </section>
 

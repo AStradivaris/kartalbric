@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  FITBRIDGE_APPSTORE_URL,
   FITBRIDGE_PLAY_URL,
   FITBRIDGE_WEB_URL,
   FITBRIDGE_YOUTUBE_CHANNEL,
@@ -10,7 +11,7 @@ import "./fitbridge.css";
 export const metadata: Metadata = {
   title: "FitBridge: ortağınla deklere pratiği",
   description:
-    "FitBridge ile ortağınla istediğin zaman deklere pratiği yap, deklere sisteminizi birlikte yaz. Aynı anda çevrimiçi olmanız gerekmez. Android ve web.",
+    "FitBridge ile ortağınla istediğin zaman deklere pratiği yap, deklere sisteminizi birlikte yaz. Aynı anda çevrimiçi olmanız gerekmez. Android, iPhone ve web.",
   alternates: { canonical: "/fitbridge" },
   openGraph: {
     title: "FitBridge: ortağınla deklere pratiği",
@@ -105,12 +106,24 @@ function GlobeIcon() {
   );
 }
 
+function AppleIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z" />
+    </svg>
+  );
+}
+
 function Cta() {
   return (
     <div className="fbp-cta">
       <a className="fbp-btn primary" href={FITBRIDGE_PLAY_URL} target="_blank" rel="noopener noreferrer">
         <PlayIcon />
         Google Play&apos;den indir
+      </a>
+      <a className="fbp-btn primary" href={FITBRIDGE_APPSTORE_URL} target="_blank" rel="noopener noreferrer">
+        <AppleIcon />
+        App Store&apos;dan indir
       </a>
       <a className="fbp-btn ghost" href={FITBRIDGE_WEB_URL} target="_blank" rel="noopener noreferrer">
         <GlobeIcon />
@@ -159,8 +172,7 @@ export default function FitBridgePage() {
           </p>
           <Cta />
           <p className="fbp-note">
-            iPhone ve bilgisayarda web sürümünü kullanabilirsin. iPhone&apos;da{" "}
-            <a href="#iphone">ana ekrana ekleyince bildirimler de gelir</a>.
+            Bilgisayarda web sürümünü kullanabilirsin.
           </p>
         </div>
         <div className="fbp-hero-phones" aria-hidden="true">

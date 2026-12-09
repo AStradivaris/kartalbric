@@ -501,11 +501,11 @@ export default async function TournamentPage({ params, searchParams }: Props) {
               <thead>
                 <tr>
                   <th>Masa</th>
-                  {live && <th className="num">Board</th>}
                   <th>Kuzey - Güney</th>
                   <th className="num">IMP</th>
                   <th>Doğu - Batı</th>
                   <th className="num">IMP</th>
+                  {live && <th className="num">Board</th>}
                 </tr>
               </thead>
               <tbody>
@@ -528,11 +528,11 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                       <tr key={tno} className={live ? undefined : "row-link"}>
                         {/* Satırın her hücresi maçın içine götürür */}
                         <td className="rank">{cell(matchHref(tno), tno)}</td>
-                        {live && <td className="num live-boards-cell">{liveBoards(ns)}</td>}
                         <td className={`names ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, names(ns), "cell-link pl-links")}</td>
                         <td className={`num imp-total ${nsCls}`}>{cell(`${base}?cift=${ns.id}`, fmtImp(ns.impFor ?? 0))}</td>
                         <td className={`names ${ewCls}`}>{cell(`${base}?cift=${ew.id}`, names(ew), "cell-link pl-links")}</td>
                         <td className={`num imp-total ${ewCls}`}>{cell(`${base}?cift=${ew.id}`, fmtImp(ew.impFor ?? 0))}</td>
+                        {live && <td className="num live-boards-cell">{liveBoards(ns)}</td>}
                       </tr>
                     );
                   })}

@@ -143,7 +143,7 @@ export default function FitBridgePage() {
           </svg>
           Kartal Briç
         </a>
-        <a className="fbp-top-open" href={FITBRIDGE_WEB_URL} target="_blank" rel="noopener noreferrer">
+        <a className="fbp-top-open" href="/fitbridge/ac" target="_blank" rel="noopener noreferrer">
           Uygulamayı aç
         </a>
       </header>

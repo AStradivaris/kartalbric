@@ -11,7 +11,7 @@ import "./fitbridge.css";
 export const metadata: Metadata = {
   title: "FitBridge: ortağınla deklere pratiği",
   description:
-    "FitBridge ile ortağınla istediğin zaman deklere pratiği yap, deklere sisteminizi birlikte yaz. Aynı anda çevrimiçi olmanız gerekmez. Android, iPhone ve web.",
+    "FitBridge ile ortağınla istediğin zaman deklere pratiği yap, deklere sisteminizi birlikte yaz, takıldığın eli topluluğa sor. Aynı anda çevrimiçi olmanız gerekmez. Android, iPhone ve web.",
   alternates: { canonical: "/fitbridge" },
   openGraph: {
     title: "FitBridge: ortağınla deklere pratiği",
@@ -59,18 +59,11 @@ const SYSTEM_MAIL =
 
 const NEWS = [
   {
-    icon: "⚡",
-    title: "Daha hızlı",
-    text: "Arayüz, deklarasyon ekranı ve sistem yazma modülü yenilendi. Uygulama artık çok daha akıcı.",
-    href: "",
-    link: "",
-  },
-  {
-    icon: "📚",
-    title: "Sisteminizi biz aktaralım",
-    text: "Sayfalarca sisteminiz mi var? PDF, Word ya da fotoğraf olarak gönderin, uygulamaya biz ekleyelim.",
-    href: "#sistem-aktar",
-    link: "Nasıl?",
+    icon: "💬",
+    title: "Deklarasyon soruları",
+    text: "Takıldığın eli sor, briççiler kendi bidlerini seçsin. Yüzdeleri ve yorumları birlikte görün.",
+    href: "#sorular",
+    link: "İncele",
   },
   {
     icon: "📱",
@@ -79,6 +72,19 @@ const NEWS = [
     href: FITBRIDGE_APPSTORE_URL,
     link: "App Store",
   },
+  {
+    icon: "🔑",
+    title: "Google ile giriş",
+    text: "Şifre hatırlamaya gerek yok: Google hesabınla tek dokunuşla giriş yap.",
+    href: "",
+    link: "",
+  },
+];
+
+const POSTERS = [
+  { img: "afis-sorular", title: "Burada ne dersin?", w: 1200, h: 1141 },
+  { img: "afis-sistem", title: "Sistemini yaz", w: 1200, h: 1219 },
+  { img: "afis-ortak", title: "Partnerinle deklarasyon çalış", w: 1200, h: 1298 },
 ];
 
 function PlayIcon() {
@@ -150,8 +156,8 @@ export default function FitBridgePage() {
           <img className="fbp-tile" src="/fitbridge/tile.png" alt="FitBridge logosu" width={120} height={120} />
           <a className="fbp-new" href="#yenilikler">
             <span className="fbp-new-tag">YENİ</span>
-            <span className="fbp-new-long">Daha hızlı uygulama, artık App Store&apos;da</span>
-            <span className="fbp-new-short">Kasım güncellemesi geldi</span>
+            <span className="fbp-new-long">Deklarasyon soruları geldi, artık App Store&apos;da</span>
+            <span className="fbp-new-short">Aralık güncellemesi geldi</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
             </svg>
@@ -216,7 +222,7 @@ export default function FitBridgePage() {
 
       {/* Yenilikler */}
       <section className="fbp-section fbp-news-wrap" id="yenilikler">
-        <span className="fbp-kicker">Kasım güncellemesi</span>
+        <span className="fbp-kicker">Aralık güncellemesi</span>
         <h2>Yenilikler</h2>
         <div className="fbp-news">
           {NEWS.map((n) => (
@@ -267,6 +273,35 @@ export default function FitBridgePage() {
               <img src="/fitbridge/deklere-ortak.jpg" alt="Ortağının ekranı: akşam uygulamayı açıp cevap veriyor" width={470} height={920} loading="lazy" />
             </div>
           </figure>
+        </div>
+      </section>
+
+      {/* Deklarasyon soruları */}
+      <section className="fbp-section fbp-q" id="sorular">
+        <div className="fbp-q-in">
+          <div className="fbp-q-text">
+            <span className="fbp-kicker">Yeni · Deklarasyon soruları</span>
+            <h2>Burada ne dersin?</h2>
+            <p>
+              Takıldığın eli ve deklarasyonu gir, topluluğa sor. Briççiler kendi bidlerini seçer;{" "}
+              <b>hangi bidin kaç kişi tarafından seçildiğini ve yorumları</b> birlikte görürsünüz.
+            </p>
+            <ul className="fbp-checks">
+              <li>Eli, deklarasyonu ve alertleri yaz.</li>
+              <li>Topluluk oylasın, yüzdeleri gör.</li>
+              <li>Yorumlarla tartış, başkalarının sorularına sen de cevap ver.</li>
+            </ul>
+          </div>
+          <picture className="fbp-q-media">
+            <source media="(max-width: 720px)" srcSet="/fitbridge/soru-kart-mobil.jpg" width={700} height={1464} />
+            <img
+              src="/fitbridge/soru-kart.jpg"
+              alt="Örnek deklarasyon sorusu: Güney'in eli, deklarasyon ve topluluğun cevap yüzdeleri"
+              width={1100}
+              height={573}
+              loading="lazy"
+            />
+          </picture>
         </div>
       </section>
 
@@ -335,6 +370,21 @@ export default function FitBridgePage() {
               <li className="in"><b className="c">2♣</b> Stayman</li>
             </ul>
           </div>
+        </div>
+      </section>
+
+      {/* Afişler */}
+      <section className="fbp-section fbp-posters" id="afisler">
+        <span className="fbp-kicker">Afişler</span>
+        <h2>Kulübünde paylaş</h2>
+        <p className="fbp-sub">Görsele dokun, büyük halini aç; WhatsApp grubuna atabilir, panoya asabilirsin.</p>
+        <div className="fbp-poster-grid">
+          {POSTERS.map((p) => (
+            <a key={p.img} className="fbp-poster" href={`/fitbridge/${p.img}.jpg`} target="_blank" rel="noopener noreferrer">
+              <img src={`/fitbridge/${p.img}.jpg`} alt={`FitBridge afişi: ${p.title}`} width={p.w} height={p.h} loading="lazy" />
+              <span>{p.title}</span>
+            </a>
+          ))}
         </div>
       </section>
 

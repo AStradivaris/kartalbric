@@ -141,7 +141,30 @@
 .fbp .fbp-foot a { color: #dbe5f2; }
 .fbp .fbp-foot a:hover { color: #fff; text-decoration: underline; }
 
+/* Deklarasyon soruları */
+.fbp-q { background: var(--fb-tint); }
+.fbp-q-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 56px; max-width: 1180px; margin: 0 auto; }
+.fbp-q-text { flex: 1 1 360px; max-width: 460px; }
+.fbp-q-text h2 { margin-top: 12px; }
+.fbp-q-text p { margin: 18px 0 0; font-size: 19px; line-height: 1.6; color: var(--fb-muted); }
+.fbp-q-text b { color: var(--fb-ink); }
+.fbp-q-media { display: block; flex: 1 1 520px; max-width: 640px; }
+.fbp-q-media img { display: block; width: 100%; height: auto; border-radius: 20px; }
+
+/* Afişler */
+.fbp-posters { text-align: center; max-width: 1180px; margin: 0 auto; }
+.fbp-posters h2 { margin-top: 12px; }
+.fbp-poster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 40px; align-items: start; }
+.fbp .fbp-poster { display: flex; flex-direction: column; gap: 12px; color: var(--fb-ink); font-weight: 800; font-size: 17px; text-decoration: none; }
+.fbp-poster img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--fb-line); box-shadow: 0 14px 34px rgba(15, 34, 56, 0.1); transition: transform 0.2s ease; }
+.fbp .fbp-poster:hover img { transform: translateY(-4px); }
+
 @media (max-width: 720px) {
+  .fbp-q-in { gap: 32px; }
+  .fbp-q-text { text-align: center; }
+  .fbp-q-text p { font-size: 17px; }
+  .fbp-q-text .fbp-checks { text-align: left; }
+  .fbp-q-media { flex-basis: 100%; max-width: 360px; }
   .fbp-top { padding: 12px 16px; }
   .fbp-hero { padding: 92px 20px 0; gap: 8px; }
   .fbp-hero-text { padding-bottom: 32px; text-align: center; display: flex; flex-direction: column; align-items: center; }

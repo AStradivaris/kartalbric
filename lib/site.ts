@@ -16,7 +16,9 @@ export const DEFAULT_TICKER_URL = "/kayit/ca55e988-755f-4be1-b456-f22a657c958f";
 
 // FitBridge tanıtım sayfası (/fitbridge)
 export const FITBRIDGE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.fitbridge.app";
-export const FITBRIDGE_WEB_URL = "https://fitbridge.kartalbric.com";
+// App Store linki (apps.apple.com/tr/app/.../idXXXXXXXXXX)
+export const FITBRIDGE_APPSTORE_URL = "https://apps.apple.com/tr/app/fitbridge/id6840378351?l=tr";
+export const FITBRIDGE_WEB_URL ="https://fitbridge.kartalbric.com";
 export const FITBRIDGE_YOUTUBE_CHANNEL = "https://www.youtube.com/@fitbridgetr";
 // YouTube'a yüklenen tanıtım videosunun kimliği (youtube.com/watch?v=BURASI). Boşsa "yakında" kartı görünür.
 export const FITBRIDGE_YOUTUBE_ID = "ZJ5Q9RiM5tA";

@@ -18,11 +18,15 @@
   position: absolute; top: 0; left: 0; right: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 40px;
 }
-.fbp-back, .fbp-top-open {
+.fbp-back, .fbp-top-open, .fbp-lang {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px;
   font-size: 15px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22);
 }
-.fbp .fbp-back:hover, .fbp .fbp-top-open:hover { color: #fff; background: rgba(255, 255, 255, 0.18); }
+.fbp .fbp-back:hover, .fbp .fbp-top-open:hover, .fbp .fbp-lang:hover { color: #fff; background: rgba(255, 255, 255, 0.18); }
+.fbp-top-right { display: flex; align-items: center; gap: 10px; }
+.fbp-lang { padding: 0 14px; letter-spacing: 0.04em; }
+.fbp-lang svg { width: 18px; height: 18px; }
+.fbp-lang:focus-visible { outline: 3px solid #ffd66b; outline-offset: 3px; }
 
 /* Giriş */
 .fbp-hero {
@@ -146,6 +150,9 @@
   .fbp-split-text .fbp-checks, .fbp-flist { text-align: left; }
   .fbp-split-media { flex: none; width: 100%; }
   .fbp-top { padding: 12px 16px; }
+  .fbp-back, .fbp-top-open, .fbp-lang { padding: 0 12px; font-size: 14px; }
+  .fbp-top-right { gap: 8px; }
+  .fbp-lang svg { display: none; }
   .fbp-hero { padding: 92px 20px 0; gap: 8px; }
   .fbp-hero-text { padding-bottom: 32px; text-align: center; display: flex; flex-direction: column; align-items: center; }
   .fbp-tile { width: 96px; height: 96px; }

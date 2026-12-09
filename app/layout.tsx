@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   keywords: [
     "Kartal Briç",
     "Kartal Briç Spor Kulübü",
+    "Kartal Bric",
+    "kartalbric",
     "briç kulübü İstanbul",
     "briç turnuvası",
     "briç kursu",

@@ -45,7 +45,7 @@ export default async function Home() {
     "@context": "https://schema.org",
     "@type": "SportsClub",
     name: SITE_NAME,
-    alternateName: "Kartal Briç",
+    alternateName: ["Kartal Briç", "Kartal Bric", "KartalBric", "Kartal Briç Kulübü"],
     url: SITE_URL,
     logo: `${SITE_URL}/logo.jpg`,
     image: `${SITE_URL}/logo.jpg`,
@@ -65,11 +65,24 @@ export default async function Home() {
       : { "@type": "PostalAddress", addressLocality: "Kartal", addressRegion: "İstanbul", addressCountry: "TR" },
   };
 
+  // Google arama sonucunda gösterilecek site adı.
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Kartal Briç",
+    alternateName: ["Kartal Briç Spor Kulübü", "Kartal Bric", "kartalbric.com"],
+    url: `${SITE_URL}/`,
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }}
       />
       <SectionLinks />
       <header className="nav">
